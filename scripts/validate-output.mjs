@@ -60,6 +60,14 @@ const homeSource = await readFile(join(root, "ui", "src/pages/index.astro"), "ut
 if (!homeSource.includes("getWordOfDay") || !homeSource.includes("prerender = false"))
   throw new Error("Home page is not configured for a runtime word of the day");
 
+const llmsTxt = await readFile(join(client, "llms.txt"), "utf8").catch(() => null);
+if (!llmsTxt?.startsWith("# Tutur\n") || !/^> .+/mu.test(llmsTxt) || !/^## .+/mu.test(llmsTxt))
+  throw new Error("llms.txt is missing or does not follow the llmstxt.org structure");
+
+const aboutHtml = await readFile(join(client, "about", "index.html"), "utf8");
+if (!/<link rel="search" type="application\/opensearchdescription\+xml"/u.test(aboutHtml))
+  throw new Error("Pages must advertise the OpenSearch description");
+
 const populerHtml = join(client, "populer", "index.html");
 if (!(await stat(populerHtml).catch(() => null)))
   throw new Error("Static popular words document is missing");

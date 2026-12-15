@@ -266,6 +266,36 @@ try {
   )
     throw new Error("Uppercase alphabet URL was not redirected");
 
+  const llmsResponse = await get("/llms.txt");
+  if (
+    llmsResponse.status !== 200 ||
+    !llmsResponse.headers.get("content-type")?.startsWith("text/plain")
+  )
+    throw new Error("llms.txt is not served as text/plain");
+  for (const [, url] of (await llmsResponse.text()).matchAll(/\]\((https?:\/\/[^)]+)\)/gu)) {
+    const pathname = new URL(url).pathname.slice(base.length) || "/";
+    const response = await get(pathname);
+    if (response.status !== 200)
+      throw new Error(`llms.txt links to ${pathname} (${response.status})`);
+  }
+  const openSearchResponse = await get("/opensearch.xml");
+  if (
+    openSearchResponse.status !== 200 ||
+    !openSearchResponse.headers
+      .get("content-type")
+      ?.startsWith("application/opensearchdescription+xml")
+  )
+    throw new Error("opensearch.xml is not served with the OpenSearch media type");
+  const openSearch = await openSearchResponse.text();
+  if (
+    !/<OpenSearchDescription xmlns="http:\/\/a9\.com\/-\/spec\/opensearch\/1\.1\/">/u.test(
+      openSearch,
+    ) ||
+    !/<ShortName>[^<]{1,16}<\/ShortName>/u.test(openSearch) ||
+    !/<Url type="text\/html"[^>]+template="[^"]*\/search\/\?q=\{searchTerms\}"/u.test(openSearch)
+  )
+    throw new Error("opensearch.xml is not a valid OpenSearch description");
+
   const sitemapIndexResponse = await get("/sitemap-index.xml");
   const sitemapIndex = await sitemapIndexResponse.text();
   if (sitemapIndexResponse.status !== 200) throw new Error("Sitemap index failed");

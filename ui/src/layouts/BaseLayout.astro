@@ -53,6 +53,12 @@ const serializedJsonLd = JSON.stringify(structuredData).replaceAll("<", "\\u003c
     <link rel="icon" type="image/png" sizes="120x120" href={sitePath("/favicon.png")} />
     <link rel="apple-touch-icon" sizes="180x180" href={sitePath("/apple-touch-icon.png")} />
     <link rel="manifest" href={sitePath("/site.webmanifest")} />
+    <link
+      rel="search"
+      type="application/opensearchdescription+xml"
+      title="Tutur"
+      href={sitePath("/opensearch.xml")}
+    />
     <link rel="canonical" href={canonicalUrl} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Tutur" />

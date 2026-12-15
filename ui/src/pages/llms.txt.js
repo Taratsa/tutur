@@ -1,0 +1,40 @@
+import { absoluteRoute } from "../lib/site.js";
+
+export const prerender = true;
+
+const link = (path, title, note) => `- [${title}](${absoluteRoute(path)}): ${note}`;
+
+export function GET() {
+  const body = `# Tutur
+
+> Kamus Bahasa Indonesia daring: arti kata (KBBI), kata baku, sinonim, antonim, bentuk slang, etimologi, rima, dan panduan ejaan. Konten berbahasa Indonesia.
+
+## Cari
+
+${link("/search/", "Pencarian global", "Cari lintas koleksi dengan parameter `?q=` dan `?type=` (all, dictionary, baku, sinonim, antonim, slang, rima, rima-awal).")}
+${link("/kata/benar/", "Halaman kata", "Setiap entri berada di `/kata/<slug>/`: definisi, relasi kata, etimologi, contoh kalimat, dan rima.")}
+${link("/huruf/a/", "Indeks huruf", "Daftar kata per huruf awal di `/huruf/<huruf>/`.")}
+${link("/populer/", "Kata populer", "Kata yang paling sering dipakai.")}
+${link("/rima/", "Rima", "Kelompok kata berima akhir dan awal.")}
+
+## Rujukan
+
+${link("/ejaan/kata-pengantar/", "Panduan ejaan", "Ringkasan Pedoman Umum Ejaan Bahasa Indonesia: huruf, kata, tanda baca, serapan.")}
+${link("/dokumentasi-api/", "Dokumentasi API", "API JSON publik `GET /api/search` (CORS terbuka, ber-rate-limit).")}
+${link("/sumber/", "Sumber data", "Asal data dan lisensi.")}
+${link("/about/", "Tentang proyek", "Kepemilikan dan batasan layanan.")}
+
+## Optional
+
+${link("/sitemap-index.xml", "Peta situs", "Daftar seluruh URL untuk perayapan.")}
+${link("/kuis/", "Kuis", "Permainan kosakata.")}
+${link("/tebak-kata/", "Tebak kata", "Permainan tebak kata.")}
+${link("/teka-silang/", "Teka-teki silang", "Permainan teka-teki silang.")}
+`;
+  return new Response(body, {
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "public, max-age=3600",
+    },
+  });
+}
