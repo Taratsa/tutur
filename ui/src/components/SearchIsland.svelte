@@ -132,9 +132,9 @@
       aria-describedby="search-help"
     />
     {#if state === "loading"}<i class="mini-spinner" aria-hidden="true"></i>{/if}
-    {#if queryInput}<button type="button" aria-label="Hapus pencarian" onclick={clearSearch}
-        >×</button
-      >{/if}
+    {#if queryInput}<button type="button" aria-label="Hapus pencarian" onclick={clearSearch}>
+        ×
+      </button>{/if}
   </div>
   <p id="search-help" class="search-help">Minimal dua karakter.</p>
   <div class="engine-filters" role="group" aria-label="Filter tipe data">
@@ -142,8 +142,10 @@
         class:active={activeType === type.id}
         type="button"
         aria-pressed={activeType === type.id}
-        onclick={() => chooseType(type.id)}><Icon name={type.icon} size={11} />{type.label}</button
-      >{/each}
+        onclick={() => chooseType(type.id)}
+      >
+        <Icon name={type.icon} size={11} />{type.label}
+      </button>{/each}
   </div>
 </section>
 
@@ -184,29 +186,29 @@
     </header>
     <div class="unified-results">
       {#each results as result}
-        {#if result.url}<a class="unified-result" href={sitePath(result.url)}
-            ><span class="result-type">{typeLabel(result.type)}</span>
+        {#if result.url}<a class="unified-result" href={sitePath(result.url)}>
+            <span class="result-type">{typeLabel(result.type)}</span>
             <div class="result-copy">
               <h3>
-                {result.word}{#if result.counterpart}<span
-                    >{result.type === "baku" || result.type === "antonim"
+                {result.word}{#if result.counterpart}<span>
+                    {result.type === "baku" || result.type === "antonim"
                       ? " ≠ "
-                      : " ≈ "}{result.counterpart}</span
-                  >{/if}
+                      : " ≈ "}{result.counterpart}
+                  </span>{/if}
               </h3>
               <p>{result.summary}</p>
             </div>
-            <span class="result-arrow" aria-hidden="true">→</span></a
-          >
+            <span class="result-arrow" aria-hidden="true">→</span>
+          </a>
         {:else}<div class="unified-result">
             <span class="result-type">{typeLabel(result.type)}</span>
             <div class="result-copy">
               <h3>
-                {result.word}{#if result.counterpart}<span
-                    >{result.type === "baku" || result.type === "antonim"
+                {result.word}{#if result.counterpart}<span>
+                    {result.type === "baku" || result.type === "antonim"
                       ? " ≠ "
-                      : " ≈ "}{result.counterpart}</span
-                  >{/if}
+                      : " ≈ "}{result.counterpart}
+                  </span>{/if}
               </h3>
               <p>{result.summary}</p>
             </div>
