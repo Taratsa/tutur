@@ -20,16 +20,35 @@ const layout = [
 const rows = 8;
 const columns = 9;
 
+const abbreviations: [RegExp, string][] = [
+  [/\byg\b/gu, "yang"],
+  [/\bdng\b/gu, "dengan"],
+  [/\bdr\b/gu, "dari"],
+  [/\bdl\b/gu, "dalam"],
+  [/\butk\b/gu, "untuk"],
+  [/\bdsb\b/gu, "dan sebagainya"],
+  [/\bdll\b/gu, "dan lain-lain"],
+  [/\bspt\b/gu, "seperti"],
+  [/\bmsl\b/gu, "misalnya"],
+  [/\bsbg\b/gu, "sebagai"],
+];
+
+// Clue = first sense only: no headword, label, sense numbers, or example sentences.
 function clueFor(word: string) {
   const text = entriesByWord.get(word)?.definitions[0]?.text;
   if (!text) throw new Error(`Crossword word is missing a definition: ${word}`);
-  return text
+  let clue = text
+    .split("\n")[0]
     .replace(/\s+/gu, " ")
     .trim()
     .replace(/^(?:\d+)?[\p{L}·./-]+\s+(?:n|v|a|adv|pron|num|p|prep|konj)\s+/iu, "")
     .replace(/^\d+\s+/u, "")
-    .slice(0, 180)
-    .replace(/[;:]\s*$/u, "");
+    .replace(/^\p{Lu}\p{Ll}{1,5}\s+(?=\p{Ll})/u, "")
+    .split(/:\s|\s\d+\s/u)[0]
+    .replace(/[;:,]\s*$/u, "");
+  for (const [pattern, full] of abbreviations) clue = clue.replace(pattern, full);
+  clue = clue.slice(0, 180).trim();
+  return clue.charAt(0).toLocaleUpperCase("id-ID") + clue.slice(1);
 }
 
 const rawSlots = layout.map((slot, index) => ({
@@ -67,8 +86,8 @@ const firstOpenCell = grid
 ---
 
 <BaseLayout
-  title="Teka Silang Bahasa Indonesia | Tutur"
-  description="Permainan teka silang mini dengan petunjuk dari definisi kamus Bahasa Indonesia."
+  title="Teka-Teki Silang Bahasa Indonesia | Tutur"
+  description="Permainan teka-teki silang mini dengan petunjuk dari definisi kamus Bahasa Indonesia."
   canonicalPath="/teka-silang/"
   currentPath="/teka-silang/"
 >
@@ -83,7 +102,7 @@ const firstOpenCell = grid
         <p class="eyebrow">
           <span></span>Permainan kata
         </p>
-        <h1 id="crossword-title">Teka silang.</h1>
+        <h1 id="crossword-title">Teka-teki silang.</h1>
         <p>Isi semua kotak berdasarkan petunjuk dari kamus Bahasa Indonesia.</p>
       </div>
       <p class="crossword-progress">
@@ -96,7 +115,7 @@ const firstOpenCell = grid
         <div
           class="crossword-grid"
           role="grid"
-          aria-label="Papan teka silang kata"
+          aria-label="Papan teka-teki silang"
           aria-rowcount={rows}
           aria-colcount={columns}
           style={`--crossword-columns: ${columns};`}
@@ -139,7 +158,7 @@ const firstOpenCell = grid
         </p>
       </div>
 
-      <aside class="crossword-clues" aria-label="Petunjuk teka silang">
+      <aside class="crossword-clues" aria-label="Petunjuk teka-teki silang">
         {(["across", "down"] as const).map((direction) => (
           <section>
             <h2>{direction === "across" ? "Mendatar" : "Menurun"}</h2>
@@ -162,7 +181,7 @@ const firstOpenCell = grid
     </div>
 
     <noscript>
-      <p class="crossword-noscript">Aktifkan JavaScript untuk memainkan teka silang.</p>
+      <p class="crossword-noscript">Aktifkan JavaScript untuk memainkan teka-teki silang.</p>
     </noscript>
   </section>
 
@@ -309,7 +328,7 @@ const firstOpenCell = grid
         } else if (!isCrosswordComplete(slots, letters)) {
           setStatus("Belum tepat. Kotak yang salah ditandai merah.", "wrong");
         } else {
-          setStatus("Benar! Kamu menyelesaikan teka silang ini.", "correct");
+          setStatus("Benar! Kamu menyelesaikan teka-teki silang ini.", "correct");
           if (check) check.disabled = true;
         }
         render();
