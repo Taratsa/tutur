@@ -95,6 +95,19 @@ const resolve = (norm: string): string | null => {
   return rootByForm.get(norm) ?? null;
 };
 
+// Sapaan korpus berulang di jutaan kalimat; normalisasi dan rollup hanya
+// dihitung sekali per bentuk permukaan.
+const tokenCache = new Map<string, string | null>();
+const loweredTokenCache = new Map<string, string>();
+const resolveToken = (token: string): string | null => {
+  const cached = tokenCache.get(token);
+  if (cached !== undefined) return cached;
+  const resolved = resolve(normalizeWord(token));
+  const value = resolved && resolved.length >= MIN_TOKEN_LENGTH ? resolved : null;
+  tokenCache.set(token, value);
+  return value;
+};
+
 // Tiap korpus punya ID kata dan kalimat sendiri, jadi dimuat satu per satu
 // lalu digabung berdasarkan norm headword. Frekuensi pasangan dijumlahkan;
 // signifikansi memakai nilai tertinggi. Berkas ditulis satu baris per data
@@ -181,7 +194,9 @@ let corpusSentenceTotal = 0;
 for (const [corpusIndex, corpusId] of LEIPZIG_CORPORA.entries()) {
   // id korpus -> norm permukaan; lalu -> kunci headword (rollup indolex)
   // dan ID numerik node. Dihitung sekali per kata, bukan per pasangan.
-  const keyById = new Map<number, { key: string; id: number; anchor: boolean }>();
+  const keyById: (string | undefined)[] = [];
+  const idById: number[] = [];
+  const anchorById: boolean[] = [];
   const localBest = new Map<string, { word: string; frequency: number }>();
   for await (const word of streamPart<LeipzigWord>(corpusId, "words")) {
     const norm = normalizeWord(word.word);
@@ -192,7 +207,9 @@ for (const [corpusIndex, corpusId] of LEIPZIG_CORPORA.entries()) {
     }
     const key = resolve(norm) ?? norm;
     if (key.length >= MIN_TOKEN_LENGTH) {
-      keyById.set(word.id, { key, id: idOf(key), anchor: slugByNorm.has(key) });
+      keyById[word.id] = key;
+      idById[word.id] = idOf(key);
+      anchorById[word.id] = slugByNorm.has(key);
     }
   }
   for (const [norm, best] of localBest) {
@@ -211,35 +228,46 @@ for (const [corpusIndex, corpusId] of LEIPZIG_CORPORA.entries()) {
   // Hanya headword (anchor) yang punya halaman graf, jadi bucket tetangga
   // hanya disimpan untuk anchor; kata lain muncul sebagai node di bucket itu.
   for await (const pair of streamPart<CoPair>(corpusId, "sentence_cooccurrences")) {
-    const left = keyById.get(pair.word1_id);
-    const right = keyById.get(pair.word2_id);
-    if (!left || !right || left.id === right.id) continue;
-    const key = pairKey(left.id, right.id);
+    const leftKey = keyById[pair.word1_id];
+    const rightKey = keyById[pair.word2_id];
+    if (leftKey === undefined || rightKey === undefined) continue;
+    const leftId = idById[pair.word1_id]!;
+    const rightId = idById[pair.word2_id]!;
+    if (leftId === rightId) continue;
+    const key = pairKey(leftId, rightId);
     pairWeight.set(key, (pairWeight.get(key) ?? 0) + pair.frequency);
-    if (left.anchor) pushAgg(bucketOf(coByNorm, left.key), right.key, pair);
-    if (right.anchor) pushAgg(bucketOf(coByNorm, right.key), left.key, pair);
+    if (anchorById[pair.word1_id]) pushAgg(bucketOf(coByNorm, leftKey), rightKey, pair);
+    if (anchorById[pair.word2_id]) pushAgg(bucketOf(coByNorm, rightKey), leftKey, pair);
   }
 
   for await (const pair of streamPart<CoPair>(corpusId, "neighbour_cooccurrences")) {
-    const left = keyById.get(pair.word1_id);
-    const right = keyById.get(pair.word2_id);
-    if (!left || !right || left.id === right.id) continue;
+    const leftKey = keyById[pair.word1_id];
+    const rightKey = keyById[pair.word2_id];
+    if (leftKey === undefined || rightKey === undefined) continue;
+    if (idById[pair.word1_id] === idById[pair.word2_id]) continue;
     // word1 berada di kiri word2 (format sumber kiri-ke-kanan).
-    if (left.anchor) pushAgg(bucketOf(rightByNorm, left.key), right.key, pair);
-    if (right.anchor) pushAgg(bucketOf(leftByNorm, right.key), left.key, pair);
+    if (anchorById[pair.word1_id]) pushAgg(bucketOf(rightByNorm, leftKey), rightKey, pair);
+    if (anchorById[pair.word2_id]) pushAgg(bucketOf(leftByNorm, rightKey), leftKey, pair);
   }
 
   for await (const sentence of streamPart<{ id: number; text: string }>(corpusId, "sentences")) {
     corpusSentenceTotal += 1;
-    const anchorsInSentence = new Set<string>();
+    const anchorsInSentence: string[] = [];
     for (const token of sentence.text.split(/\s+/u)) {
-      const resolved = resolve(normalizeWord(token));
-      if (!resolved || resolved.length < MIN_TOKEN_LENGTH) continue;
-      anchorsInSentence.add(resolved);
-      if (anchorsInSentence.size > 8) break;
+      const resolved = resolveToken(token);
+      if (!resolved) continue;
+      if (!anchorsInSentence.includes(resolved)) {
+        anchorsInSentence.push(resolved);
+        if (anchorsInSentence.length > 8) break;
+      }
       const surfaceSet = surfacesPerAnchor.get(resolved);
       if (surfaceSet && surfaceSet.size < MAX_SURFACES_PER_ANCHOR) {
-        surfaceSet.add(token.toLocaleLowerCase("id-ID"));
+        let lower = loweredTokenCache.get(token);
+        if (lower === undefined) {
+          lower = token.toLocaleLowerCase("id-ID");
+          loweredTokenCache.set(token, lower);
+        }
+        surfaceSet.add(lower);
       }
     }
     for (const anchor of anchorsInSentence) {
@@ -318,7 +346,6 @@ for (const [norm, bucket] of coByNorm) {
   const anchorId = idOf(norm);
 
   const nodes: GraphNode[] = [...bucket.values()]
-    .filter((entry) => entry.other !== norm)
     .sort(
       (left, right) => right.significance - left.significance || right.frequency - left.frequency,
     )
@@ -341,7 +368,6 @@ for (const [norm, bucket] of coByNorm) {
 
   const neighboursFor = (side: "left" | "right"): GraphNode[] =>
     [...((side === "left" ? leftByNorm : rightByNorm).get(norm)?.values() ?? [])]
-      .filter((entry) => entry.other !== norm)
       .sort(
         (left, right) => right.significance - left.significance || right.frequency - left.frequency,
       )

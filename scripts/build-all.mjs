@@ -1,25 +1,52 @@
 import { performance } from "node:perf_hooks";
 
 const started = performance.now();
-const commands = [
-  ["bun", ["run", "clean"]],
-  ["bun", ["run", "data:prepare"]],
-  ["bun", ["scripts/prepare-word-graph.ts"]],
-  ["bun", ["run", "--cwd", "api", "db:build"]],
-  ["bun", ["run", "--cwd", "ui", "astro:build"]],
-  ["bun", ["run", "validate"]],
-  ["bun", ["run", "validate:ssr"]],
-  ["bun", ["run", "validate:a11y"]],
-];
+const root = new URL("../", import.meta.url).pathname;
 
-for (const [command, args] of commands) {
-  const result = Bun.spawnSync([command, ...args], {
-    cwd: new URL("../", import.meta.url).pathname,
+async function run(label, command, args) {
+  const stageStarted = performance.now();
+  const child = Bun.spawn([command, ...args], {
+    cwd: root,
     stdin: "inherit",
     stdout: "inherit",
     stderr: "inherit",
   });
-  if (result.exitCode !== 0) process.exit(result.exitCode);
+  const exitCode = await child.exited;
+  const elapsed = Math.round(performance.now() - stageStarted);
+  console.log(`STAGE_MS ${label} ${elapsed}ms (${(elapsed / 1000).toFixed(1)}s)`);
+  if (exitCode !== 0) throw new Error(`${label} exited with code ${exitCode}`);
 }
 
-console.log(`BUILD_DURATION_MS ${Math.round(performance.now() - started)}`);
+async function runTogether(stages) {
+  const results = await Promise.allSettled(
+    stages.map(([label, command, args]) => run(label, command, args)),
+  );
+  const failure = results.find((result) => result.status === "rejected");
+  if (failure) throw failure.reason;
+}
+
+async function main() {
+  await run("clean", "bun", ["run", "clean"]);
+  await run("data:prepare", "bun", ["run", "data:prepare"]);
+
+  // Setelah site.json siap, graf kata, database dasar, dan bundle UI independen.
+  await runTogether([
+    ["prepare-word-graph", "bun", ["scripts/prepare-word-graph.ts"]],
+    ["db:build:base", "bun", ["api/scripts/build-db.mjs", "--base-only"]],
+    ["astro:build", "bun", ["run", "--cwd", "ui", "astro:build"]],
+  ]);
+  await run("db:insert-word-graph", "bun", ["api/scripts/insert-word-graph.mjs"]);
+
+  // Ketiga validator hanya membaca artefak dan memakai port sendiri-sendiri.
+  await runTogether([
+    ["validate", "bun", ["run", "validate"]],
+    ["validate:ssr", "bun", ["run", "validate:ssr"]],
+    ["validate:a11y", "bun", ["run", "validate:a11y"]],
+  ]);
+  console.log(`BUILD_DURATION_MS ${Math.round(performance.now() - started)}`);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

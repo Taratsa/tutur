@@ -14,12 +14,8 @@ COPY api/package.json api/package.json
 COPY ui/package.json ui/package.json
 RUN bun install --frozen-lockfile --linker hoisted
 
-COPY shared/src shared/src
-COPY scripts scripts
-COPY api api
-COPY ui ui
-
-# Sumber dataset yang dibaca scripts/prepare-data.mjs
+# Dataset sumber lebih dulu: layer besar ini stabil dan tetap ter-cache saat
+# kode UI/API berubah. Jangan taruh COPY source di atasnya.
 COPY data/edisi-IV/dictionary__JSON.json data/edisi-IV/dictionary__JSON.json
 COPY data/baku-nonbaku/dictionary_baku_nonbaku__JSON.json data/baku-nonbaku/dictionary_baku_nonbaku__JSON.json
 COPY data/sinonim/dictionary_sinonim__JSON.json data/sinonim/dictionary_sinonim__JSON.json
@@ -33,10 +29,20 @@ COPY data/etymology-db/etymology_db_indonesian__JSON.json data/etymology-db/etym
 COPY data/kaikki/kaikki.org-dictionary-Indonesian.jsonl.gz data/kaikki/kaikki.org-dictionary-Indonesian.jsonl.gz
 COPY data/leipzig data/leipzig
 
-# Alur sama dengan `bun run build` tanpa langkah validasi: normalisasi JSON -> SQLite
-RUN bun run data:prepare \
- && bun scripts/prepare-word-graph.ts \
- && bun run --cwd api db:build
+# Pipeline data hanya bergantung pada shared/src + skrip persiapan. Layer ini
+# tetap ter-cache saat source api/ui berubah.
+COPY shared/src shared/src
+COPY scripts/prepare-data.mjs scripts/prepare-word-graph.ts scripts/leipzig-corpora.ts scripts/
+RUN bun run data:prepare && bun scripts/prepare-word-graph.ts
+
+# Database builder hanya bergantung pada api; perubahan UI tidak memicu rebuild SQLite.
+COPY api/scripts api/scripts
+COPY api/src api/src
+RUN bun run --cwd api db:build
+
+# Source UI paling sering berubah; taruh paling akhir agar layer data dan SQLite
+# tetap ter-cache.
+COPY ui ui
 
 # Bundle SSR Astro menyematkan SITE_URL dan URL API ke aset client saat build
 ARG SITE_URL=http://localhost:4321

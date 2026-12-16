@@ -9,12 +9,15 @@ const outputDirectory = new URL("../data/", import.meta.url);
 const outputPath = fileURLToPath(new URL("search.sqlite", outputDirectory));
 const temporaryPath = fileURLToPath(new URL("search.sqlite.next", outputDirectory));
 
+const baseOnly = process.argv.includes("--base-only");
 const data = await Bun.file(dataPath).json();
 let graphData = null;
-try {
-  graphData = await Bun.file(graphPath).json();
-} catch (error) {
-  if (error.code !== "ENOENT") throw error;
+if (!baseOnly) {
+  try {
+    graphData = await Bun.file(graphPath).json();
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
 }
 await mkdir(outputDirectory, { recursive: true });
 await rm(temporaryPath, { force: true });
