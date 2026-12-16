@@ -9,6 +9,8 @@ services:
         BASE_PATH: ${BASE_PATH:-/}
         PUBLIC_SEARCH_API_URL: ${PUBLIC_SEARCH_API_URL:-https://tutur.taratsa.id/api/search}
         PUBLIC_TWITTER_SITE: ${PUBLIC_TWITTER_SITE:-@taratsa}
+        PUBLIC_FORMBRICKS_APP_URL: ${PUBLIC_FORMBRICKS_APP_URL:-https://feedback.taratsa.id}
+        PUBLIC_FORMBRICKS_WORKSPACE_ID: ${PUBLIC_FORMBRICKS_WORKSPACE_ID:-cmuxi018b000101pfmpnjlaav}
     image: tutur:local
     ports:
       - "127.0.0.1:4321:4321"

@@ -21,6 +21,10 @@ const canonicalUrl = absoluteRoute(canonicalPath);
 const imageUrl = image ? (/^https?:\/\//u.test(image) ? image : absoluteRoute(image)) : null;
 const homeUrl = absoluteRoute("/");
 const twitterSite = import.meta.env.PUBLIC_TWITTER_SITE || "@taratsa";
+// Formbricks surveys: hosted on feedback.taratsa.id (Caddy → internal instance).
+// Kosongkan keduanya untuk melewati widget sepenuhnya.
+const formbricksAppUrl = import.meta.env.PUBLIC_FORMBRICKS_APP_URL || "";
+const formbricksWorkspaceId = import.meta.env.PUBLIC_FORMBRICKS_WORKSPACE_ID || "";
 const structuredData = jsonLd ?? {
   "@context": "https://schema.org",
   "@type": "WebPage",
@@ -96,6 +100,22 @@ const serializedJsonLd = JSON.stringify(structuredData).replaceAll("<", "\\u003c
         />
       </>
     )}
+    {import.meta.env.PROD && formbricksAppUrl && formbricksWorkspaceId && <script
+      is:inline
+      define:vars={{ appUrl: formbricksAppUrl, workspaceId: formbricksWorkspaceId }}
+    >
+      !(function () {
+        var t = document.createElement("script");
+        t.type = "text/javascript";
+        t.async = true;
+        t.src = appUrl + "/js/formbricks.umd.cjs";
+        t.onload = function () {
+          window.formbricks.setup({ workspaceId: workspaceId, appUrl: appUrl });
+        };
+        var e = document.getElementsByTagName("script")[0];
+        e.parentNode.insertBefore(t, e);
+      })();
+    </script>}
   </head>
   <body>
     <SiteHeader currentPath={currentPath} />
