@@ -38,7 +38,7 @@ test("cleanMakna splits numbered sub-definitions and converts language tags", ()
     cleanMakna(
       "1. [n]  {Ling}  sistem lambang bunyi\n\n2. [n]  percakapan yang baik: \n\n3. [n]  sistem kata",
     ),
-  ).toEqual(["[n] {Ling} sistem lambang bunyi", "[n] percakapan yang baik:", "[n] sistem kata"]);
+  ).toEqual(["[n] {Ling} sistem lambang bunyi", "[n] percakapan yang baik", "[n] sistem kata"]);
 });
 
 test("cleanMakna keeps unnumbered continuations on one line", () => {
@@ -50,8 +50,8 @@ test("cleanMakna keeps unnumbered continuations on one line", () => {
   ]);
 });
 
-test("cleanMakna trims stray trailing semicolons and drops empties", () => {
-  expect(cleanMakna("suka sekali; sayang benar: ;")).toEqual(["suka sekali; sayang benar:"]);
+test("cleanMakna trims dangling trailing separators and drops empties", () => {
+  expect(cleanMakna("suka sekali; sayang benar: ;")).toEqual(["suka sekali; sayang benar"]);
   expect(cleanMakna("")).toEqual([]);
   expect(cleanMakna(null)).toEqual([]);
 });

@@ -91,7 +91,7 @@ export function cleanMakna(value: unknown): string[] {
       line
         .replace(/<([A-Za-z]+)>/gu, "($1)")
         .replace(/\s+/gu, " ")
-        .replace(/\s*;\s*$/u, "")
+        .replace(/[\s;:]+$/u, "")
         .trim(),
     )
     .filter(Boolean);

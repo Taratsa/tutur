@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import { dedupeDefinitions, splitSenses } from "../../lib/definition.js";
 import WordGraph from "../../components/WordGraph.svelte";
 import {
   getCanonicalSlug,
@@ -98,10 +99,13 @@ const exampleHtml = (sentence: string) =>
     .replaceAll(">", "&gt;")
     .replace(/«([^»]*)»/g, "<strong>$1</strong>")
     .replace(/[«»]/g, "");
-const definitions = entry?.definitions ?? [];
+const definitions = dedupeDefinitions(entry?.definitions ?? []);
 const v6Definitions = entry?.v6Definitions ?? [];
 const isV6Only = definitions.length === 0 && v6Definitions.length > 0;
-const allDefinitions = [...definitions, ...v6Definitions];
+const definitionGroups = [
+  { edition: "IV", items: definitions },
+  { edition: "VI", items: v6Definitions },
+].filter((group) => group.items.length > 0);
 const etymologyRelations = entry?.etymologyRelations ?? [];
 const kaikkiEntries = entry?.kaikkiEntries ?? [];
 const extras = entry?.extras ?? null;
@@ -352,20 +356,16 @@ if (entry) Astro.response.headers.set("ETag", `"tutur-word-${entry.id}"`);
                 )}
               </p>
             )}
-            <ol class="definitions">
-              {allDefinitions.map((definition: Definition) => (
-                <li>
-                  <span>
-                    {definition.edition === "VI"
-                      ? "KBBI VI"
-                      : definition.type == null
-                        ? "Makna"
-                        : `Tipe ${definition.type}`}
-                  </span>
-                  <div set:html={definition.html} />
-                </li>
-              ))}
-            </ol>
+            {definitionGroups.map((group) => (
+              <ol class="definitions">
+                {group.items.map((definition: Definition) => (
+                  <li>
+                    <span>{group.edition === "VI" ? "KBBI VI" : "Makna"}</span>
+                    <div set:html={splitSenses(definition.html)} />
+                  </li>
+                ))}
+              </ol>
+            ))}
           </>
         </section>
         <aside class="word-aside">
