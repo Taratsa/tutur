@@ -52,6 +52,11 @@ async function runQuizInteraction(page) {
   await page.click(".quiz-option");
 }
 
+async function runAnagramInteraction(page) {
+  await page.click(".anagram-letter");
+  await page.click("#anagram-clear");
+}
+
 const desktopScans = [
   { label: "home", path: "/" },
   { label: "alphabet list", path: "/huruf/a/" },
@@ -61,6 +66,8 @@ const desktopScans = [
   { label: "popular words", path: "/populer/" },
   { label: "word game", path: "/tebak-kata/" },
   { label: "quiz answered", path: "/kuis/", interact: runQuizInteraction },
+  { label: "syllable game answered", path: "/suku-kata/", interact: runQuizInteraction },
+  { label: "anagram game", path: "/anagram/", interact: runAnagramInteraction },
   { label: "search idle", path: "/search/" },
   { label: "search results", path: "/search/", interact: runSearchInteraction },
   { label: "about", path: "/about/" },
@@ -75,6 +82,8 @@ const mobileScans = [
   { label: "popular words (mobile)", path: "/populer/" },
   { label: "word game (mobile)", path: "/tebak-kata/" },
   { label: "quiz answered (mobile)", path: "/kuis/", interact: runQuizInteraction },
+  { label: "syllable game answered (mobile)", path: "/suku-kata/", interact: runQuizInteraction },
+  { label: "anagram game (mobile)", path: "/anagram/", interact: runAnagramInteraction },
   { label: "search idle (mobile)", path: "/search/" },
 ];
 const viewports = [

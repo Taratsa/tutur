@@ -49,6 +49,8 @@ export function GET() {
       "/kuis/",
       "/tebak-kata/",
       "/teka-silang/",
+      "/suku-kata/",
+      "/anagram/",
       "/rima/",
       "/ejaan/",
       ...ejaanTopics.map((slug) => `/ejaan/${slug}/`),

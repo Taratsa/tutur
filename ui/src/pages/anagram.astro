@@ -1,0 +1,355 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PageHero from "../components/PageHero.astro";
+import { loadSiteData } from "../lib/build-data.js";
+import { sitePath } from "../lib/site.js";
+import { clueFromDefinition } from "../lib/clue.js";
+import { scrambleWord } from "../lib/anagram-game.js";
+import type { PreparedData } from "@tutur/shared/types";
+
+export const prerender = true;
+
+const data = (await loadSiteData()) as PreparedData;
+const signatureCounts = new Map<string, number>();
+for (const entry of data.entries) {
+  if (!/^[a-z]{4,8}$/u.test(entry.normalizedWord)) continue;
+  const signature = [...entry.normalizedWord].sort().join("");
+  signatureCounts.set(signature, (signatureCounts.get(signature) ?? 0) + 1);
+}
+
+type Candidate = { word: string; slug: string; clue: string; frequency: number };
+const candidates: Candidate[] = [];
+for (const entry of data.entries) {
+  if (entry.word !== entry.normalizedWord) continue;
+  const word = entry.normalizedWord;
+  if (!/^[a-z]{4,8}$/u.test(word)) continue;
+  if ((entry.frequency ?? 0) < 500) continue;
+  const definition = entry.definitions?.[0]?.text;
+  if (!definition) continue;
+  const signature = [...word].sort().join("");
+  if (signatureCounts.get(signature) !== 1) continue;
+  const clue = clueFromDefinition(definition);
+  if (clue.length < 14 || clue.length > 110) continue;
+  if (new RegExp(`\\b${word}\\b`, "iu").test(clue)) continue;
+  if (/[·/]/u.test(clue)) continue;
+  if (
+    /^(?:Ar|Bld|Jw|Skt|Ing|Pr|Lt|Sp|Cn|Jp|Afr|Am|Bt|Dk|Gy|Hd|Kwt|Mk|Pl|Sd|Tl|Skr|Prt|Cak)\b/u.test(
+      clue,
+    )
+  )
+    continue;
+  candidates.push({ word, slug: entry.slug, clue, frequency: entry.frequency ?? 0 });
+}
+candidates.sort((left, right) => right.frequency - left.frequency);
+const puzzles = candidates.slice(0, 480).map(({ word, slug, clue }) => ({ word, slug, clue }));
+if (puzzles.length < 10) throw new Error("Anagram game dataset is empty");
+
+const questionCount = 10;
+const initial = puzzles[0];
+const initialLetters = [...scrambleWord(initial.word, () => 0.37)];
+---
+
+<BaseLayout
+  title="Anagram Bahasa Indonesia | Tutur"
+  description="Permainan anagram Bahasa Indonesia: susun huruf acak menjadi kata sesuai petunjuk definisi kamus."
+  canonicalPath="/anagram/"
+  currentPath="/anagram/"
+>
+  <PageHero
+    eyebrow="Permainan kata"
+    title="Anagram."
+    description="Susun huruf acak menjadi kata berdasarkan petunjuk definisi kamus."
+  />
+
+  <section
+    class="section-wrap quiz-page"
+    data-anagram
+    data-puzzles={JSON.stringify(puzzles)}
+    data-count={questionCount}
+    data-word-base={sitePath("/kata/")}
+    aria-labelledby="anagram-title"
+  >
+    <header class="quiz-heading">
+      <div>
+        <p class="eyebrow">
+          <span></span>Susun huruf
+        </p>
+        <h2 id="anagram-title">Tebak kata dari huruf acak.</h2>
+        <p>Setiap soal menampilkan satu petunjuk. Klik huruf untuk menyusun jawabannya.</p>
+      </div>
+      <div class="quiz-progress" aria-label="Kemajuan permainan">
+        <span>
+          <strong id="anagram-progress">1 / {questionCount}</strong> soal
+        </span>
+        <span>
+          Skor <strong id="anagram-score">0</strong>
+        </span>
+      </div>
+    </header>
+
+    <div class="quiz-board">
+      <div class="quiz-definition anagram-clue">
+        <p class="quiz-definition-label">Petunjuk</p>
+        <p id="anagram-clue">{initial.clue}</p>
+      </div>
+
+      <div id="anagram-letters" class="anagram-letters" role="group" aria-label="Huruf acak">
+        {initialLetters.map((letter) => (
+          <button type="button" class="anagram-letter" aria-label={`Huruf ${letter.toUpperCase()}`}>
+            {letter}
+          </button>
+        ))}
+      </div>
+
+      <p id="anagram-answer-label" class="sr-only">
+        Jawaban tersusun
+      </p>
+      <div
+        id="anagram-slots"
+        class="anagram-slots"
+        role="group"
+        aria-labelledby="anagram-answer-label"
+        style={`--anagram-length: ${initial.word.length};`}
+      >
+        {[...initial.word].map(() => (
+          <span class="anagram-slot is-empty" aria-hidden="true"></span>
+        ))}
+      </div>
+
+      <div class="anagram-actions">
+        <button id="anagram-check" class="primary-button" type="button">
+          Periksa
+        </button>
+        <button id="anagram-clear" class="anagram-secondary" type="button">
+          Hapus huruf
+        </button>
+      </div>
+      <a id="anagram-answer-link" class="anagram-answer-link" href={sitePath("/")} hidden></a>
+      <p id="anagram-status" class="quiz-feedback" aria-live="polite">
+        Klik huruf untuk menyusun kata sesuai petunjuk.
+      </p>
+      <button id="anagram-next" class="primary-button quiz-next" type="button" hidden>
+        Soal berikutnya
+      </button>
+    </div>
+
+    <p class="quiz-note">
+      Petunjuk berasal dari definisi kamus Tutur. Setiap kata memiliki susunan huruf yang unik.
+    </p>
+    <noscript>
+      <p class="quiz-noscript">Aktifkan JavaScript untuk memainkan anagram dan menghitung skor.</p>
+    </noscript>
+  </section>
+
+  <script>
+    import { scrambleWord } from "../lib/anagram-game.js";
+
+    type Puzzle = { word: string; slug: string; clue: string };
+    const game = document.querySelector<HTMLElement>("[data-anagram]");
+    if (game) {
+      const required = <ElementType extends Element>(selector: string) => {
+        const element = game.querySelector<ElementType>(selector);
+        if (!element) throw new Error(`Missing anagram element: ${selector}`);
+        return element;
+      };
+      const puzzles = JSON.parse(game.dataset.puzzles || "[]") as Puzzle[];
+      const count = Number(game.dataset.count) || 10;
+      const wordBase = game.dataset.wordBase || "/kata/";
+      const cluePanel = required<HTMLElement>(".anagram-clue");
+      const clue = required<HTMLElement>("#anagram-clue");
+      const lettersElement = required<HTMLElement>("#anagram-letters");
+      const slotsElement = required<HTMLElement>("#anagram-slots");
+      const status = required<HTMLElement>("#anagram-status");
+      const check = required<HTMLButtonElement>("#anagram-check");
+      const clear = required<HTMLButtonElement>("#anagram-clear");
+      const next = required<HTMLButtonElement>("#anagram-next");
+      const progress = required<HTMLElement>("#anagram-progress");
+      const score = required<HTMLElement>("#anagram-score");
+      const answerLink = required<HTMLAnchorElement>("#anagram-answer-link");
+      let round: Puzzle[] = [];
+      let current = 0;
+      let points = 0;
+      let chosen: number[] = [];
+      let scrambled = "";
+      let answered = false;
+      let finished = false;
+
+      function shuffle<T>(items: T[]) {
+        const copy = [...items];
+        for (let index = copy.length - 1; index > 0; index -= 1) {
+          const swapIndex = Math.floor(Math.random() * (index + 1));
+          [copy[index], copy[swapIndex]] = [copy[swapIndex], copy[index]];
+        }
+        return copy;
+      }
+
+      function setStatus(message: string, state = "") {
+        status.className = `quiz-feedback${state ? ` is-${state}` : ""}`;
+        status.textContent = message;
+      }
+
+      function currentWord() {
+        return round[current].word;
+      }
+
+      function selectedWord() {
+        return chosen.map((index) => scrambled[index]).join("");
+      }
+
+      function updateSlots() {
+        const word = currentWord();
+        const letters = [...selectedWord()];
+        slotsElement.replaceChildren();
+        slotsElement.style.setProperty("--anagram-length", String(word.length));
+        for (let index = 0; index < word.length; index += 1) {
+          const slot = document.createElement("span");
+          slot.className = "anagram-slot";
+          slot.setAttribute("aria-hidden", "true");
+          if (letters[index]) slot.textContent = letters[index];
+          else slot.classList.add("is-empty");
+          slotsElement.append(slot);
+        }
+      }
+
+      function updateLetters() {
+        const used = new Set(chosen);
+        [...lettersElement.children].forEach((child, index) => {
+          child.setAttribute("aria-disabled", String(used.has(index)));
+        });
+      }
+
+      function update() {
+        updateSlots();
+        updateLetters();
+      }
+
+      function renderLetters() {
+        lettersElement.replaceChildren();
+        [...scrambled].forEach((letter, index) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "anagram-letter";
+          button.textContent = letter;
+          button.setAttribute("aria-label", `Huruf ${letter.toUpperCase()}`);
+          button.addEventListener("click", () => chooseLetter(index));
+          lettersElement.append(button);
+        });
+      }
+
+      function chooseLetter(index: number) {
+        if (answered || finished) return;
+        if (chosen.includes(index)) return;
+        chosen.push(index);
+        update();
+        if (chosen.length === currentWord().length) {
+          setStatus("Semua huruf terpakai. Periksa jawabanmu.");
+        }
+      }
+
+      function clearLetter() {
+        if (answered || finished) return;
+        if (!chosen.length) return;
+        chosen.pop();
+        update();
+        setStatus("Klik huruf untuk menyusun kata sesuai petunjuk.");
+      }
+
+      function checkAnswer() {
+        if (answered || finished) return;
+        const word = currentWord();
+        if (chosen.length < word.length) {
+          setStatus("Susun semua huruf terlebih dahulu.", "wrong");
+          return;
+        }
+        answered = true;
+        const correct = selectedWord() === word;
+        if (correct) points += 1;
+        score.textContent = String(points);
+        setStatus(
+          correct
+            ? `Benar! ${word.toUpperCase()} adalah jawabannya.`
+            : `Belum tepat. Jawabannya ${word.toUpperCase()}.`,
+          correct ? "correct" : "wrong",
+        );
+        [...lettersElement.children].forEach((child) =>
+          child.setAttribute("aria-disabled", "true"),
+        );
+        check.disabled = true;
+        clear.disabled = true;
+        answerLink.href = `${wordBase}${round[current].slug}/`;
+        answerLink.textContent = `Lihat arti ${word}`;
+        answerLink.hidden = false;
+        next.textContent = current === round.length - 1 ? "Lihat hasil" : "Soal berikutnya";
+        next.hidden = false;
+        next.focus();
+      }
+
+      function loadQuestion(focusFirst = false) {
+        answered = false;
+        chosen = [];
+        clue.textContent = round[current].clue;
+        progress.textContent = `${current + 1} / ${round.length}`;
+        score.textContent = String(points);
+        scrambled = scrambleWord(currentWord());
+        renderLetters();
+        update();
+        setStatus("Klik huruf untuk menyusun kata sesuai petunjuk.");
+        check.disabled = false;
+        clear.disabled = false;
+        next.hidden = true;
+        answerLink.hidden = true;
+        if (focusFirst) lettersElement.querySelector("button")?.focus();
+      }
+
+      function showResult() {
+        finished = true;
+        cluePanel.hidden = true;
+        lettersElement.hidden = true;
+        slotsElement.hidden = true;
+        check.hidden = true;
+        clear.hidden = true;
+        answerLink.hidden = true;
+        progress.textContent = `${round.length} / ${round.length}`;
+        setStatus(
+          `Skor kamu ${points} dari ${round.length}. ${
+            points === round.length ? "Mantap!" : "Coba lagi untuk meningkatkan skor."
+          }`,
+          "result",
+        );
+        next.textContent = "Ulangi permainan";
+        next.hidden = false;
+        next.focus();
+      }
+
+      function startGame(focusFirst = false) {
+        round = shuffle(puzzles).slice(0, Math.min(count, puzzles.length));
+        current = 0;
+        points = 0;
+        finished = false;
+        cluePanel.hidden = false;
+        lettersElement.hidden = false;
+        slotsElement.hidden = false;
+        check.hidden = false;
+        clear.hidden = false;
+        next.hidden = true;
+        answerLink.hidden = true;
+        loadQuestion(focusFirst);
+      }
+
+      clear.addEventListener("click", clearLetter);
+      check.addEventListener("click", checkAnswer);
+      next.addEventListener("click", () => {
+        if (finished) {
+          startGame(true);
+        } else if (current === round.length - 1) {
+          showResult();
+        } else {
+          current += 1;
+          loadQuestion(true);
+        }
+      });
+
+      startGame();
+    }
+  </script>
+</BaseLayout>

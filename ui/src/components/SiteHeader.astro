@@ -58,6 +58,20 @@ const isActive = (path: string) =>
     >
       Teka silang
     </a>
+    <a
+      class={isActive("/suku-kata/") ? "active" : undefined}
+      aria-current={isActive("/suku-kata/") ? "page" : undefined}
+      href={sitePath("/suku-kata/")}
+    >
+      Suku kata
+    </a>
+    <a
+      class={isActive("/anagram/") ? "active" : undefined}
+      aria-current={isActive("/anagram/") ? "page" : undefined}
+      href={sitePath("/anagram/")}
+    >
+      Anagram
+    </a>
   </nav>
 </header>
 

@@ -1,0 +1,236 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PageHero from "../components/PageHero.astro";
+import { loadSiteData } from "../lib/build-data.js";
+import { sitePath } from "../lib/site.js";
+import { syllableOptions } from "../lib/syllable-game.js";
+import type { PreparedData } from "@tutur/shared/types";
+
+export const prerender = true;
+
+const data = (await loadSiteData()) as PreparedData;
+type Candidate = { word: string; split: string; frequency: number };
+const candidates: Candidate[] = [];
+for (const entry of data.entries) {
+  if (entry.word !== entry.normalizedWord) continue;
+  if (!/^[a-z]{4,10}$/u.test(entry.normalizedWord)) continue;
+  if ((entry.frequency ?? 0) < 300) continue;
+  const split = entry.syllabifications.find(
+    (value) => value.replaceAll("·", "") === entry.normalizedWord && /^[a-z·]+$/u.test(value),
+  );
+  if (!split) continue;
+  const syllables = split.split("·").length;
+  if (syllables < 2 || syllables > 4) continue;
+  candidates.push({
+    word: entry.normalizedWord,
+    split,
+    frequency: entry.frequency ?? 0,
+  });
+}
+
+candidates.sort((left, right) => right.frequency - left.frequency);
+const items: [string, string][] = [];
+for (const candidate of candidates) {
+  try {
+    if (syllableOptions(candidate.word, candidate.split).length !== 4) continue;
+  } catch {
+    continue;
+  }
+  items.push([candidate.word, candidate.split]);
+  if (items.length === 360) break;
+}
+if (items.length < 10) throw new Error("Syllable game dataset is empty");
+
+const questionCount = 10;
+const initialWord = items[0][0];
+const initialOptions = syllableOptions(items[0][0], items[0][1]);
+---
+
+<BaseLayout
+  title="Suku Kata Bahasa Indonesia | Tutur"
+  description="Latihan memenggal kata Bahasa Indonesia menjadi suku kata yang benar."
+  canonicalPath="/suku-kata/"
+  currentPath="/suku-kata/"
+>
+  <PageHero
+    eyebrow="Latihan ejaan"
+    title="Suku kata."
+    description="Pilih pemenggalan kata Bahasa Indonesia menjadi suku kata yang benar."
+  />
+
+  <section
+    class="section-wrap quiz-page"
+    data-syllable-quiz
+    data-items={JSON.stringify(items)}
+    data-count={questionCount}
+    aria-labelledby="syllable-title"
+  >
+    <header class="quiz-heading">
+      <div>
+        <p class="eyebrow">
+          <span></span>Pemenggalan kata
+        </p>
+        <h2 id="syllable-title">Pecah kata jadi suku kata.</h2>
+        <p>Setiap soal menampilkan satu kata. Pilih cara memenggalnya menjadi suku kata.</p>
+      </div>
+      <div class="quiz-progress" aria-label="Kemajuan latihan">
+        <span>
+          <strong id="syllable-progress">1 / {questionCount}</strong> soal
+        </span>
+        <span>
+          Skor <strong id="syllable-score">0</strong>
+        </span>
+      </div>
+    </header>
+
+    <div class="quiz-board">
+      <p id="syllable-prompt" class="quiz-prompt">
+        Pemenggalan yang benar untuk
+      </p>
+      <p id="syllable-word" class="syllable-word">
+        {initialWord}
+      </p>
+      <div
+        class="quiz-options"
+        id="syllable-options"
+        role="group"
+        aria-labelledby="syllable-prompt"
+      >
+        {initialOptions.map((option) => (
+          <button type="button" class="quiz-option">
+            {option}
+          </button>
+        ))}
+      </div>
+      <div id="syllable-feedback" class="quiz-feedback" aria-live="polite" hidden></div>
+      <button id="syllable-next" class="primary-button quiz-next" type="button" hidden>
+        Soal berikutnya
+      </button>
+    </div>
+
+    <p class="quiz-note">
+      Pemenggalan kata berasal dari data kamus Tutur. Baca panduan{" "}
+      <a href={sitePath("/ejaan/pemenggalan-kata/")}>pemenggalan kata</a>.
+    </p>
+    <noscript>
+      <p class="quiz-noscript">Aktifkan JavaScript untuk memainkan latihan dan menghitung skor.</p>
+    </noscript>
+  </section>
+
+  <script>
+    import { syllableOptions } from "../lib/syllable-game.js";
+
+    type Item = [word: string, split: string];
+    const quiz = document.querySelector<HTMLElement>("[data-syllable-quiz]");
+    if (quiz) {
+      const required = <ElementType extends Element>(selector: string) => {
+        const element = quiz.querySelector<ElementType>(selector);
+        if (!element) throw new Error(`Missing syllable game element: ${selector}`);
+        return element;
+      };
+      const pool = JSON.parse(quiz.dataset.items || "[]") as Item[];
+      const count = Number(quiz.dataset.count) || 10;
+      const word = required<HTMLElement>("#syllable-word");
+      const options = required<HTMLElement>("#syllable-options");
+      const progress = required<HTMLElement>("#syllable-progress");
+      const score = required<HTMLElement>("#syllable-score");
+      const feedback = required<HTMLElement>("#syllable-feedback");
+      const next = required<HTMLButtonElement>("#syllable-next");
+      let questions: Item[] = [];
+      let current = 0;
+      let points = 0;
+      let answered = false;
+      let finished = false;
+
+      function shuffle<T>(items: T[]) {
+        const copy = [...items];
+        for (let index = copy.length - 1; index > 0; index -= 1) {
+          const swapIndex = Math.floor(Math.random() * (index + 1));
+          [copy[index], copy[swapIndex]] = [copy[swapIndex], copy[index]];
+        }
+        return copy;
+      }
+
+      function renderQuestion(focusFirst = false) {
+        const [answerWord, correctSplit] = questions[current];
+        answered = false;
+        word.textContent = answerWord;
+        progress.textContent = `${current + 1} / ${questions.length}`;
+        score.textContent = String(points);
+        feedback.hidden = true;
+        feedback.className = "quiz-feedback";
+        next.hidden = true;
+        options.replaceChildren();
+
+        for (const split of shuffle(syllableOptions(answerWord, correctSplit))) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "quiz-option";
+          button.dataset.correct = String(split === correctSplit);
+          button.textContent = split;
+          button.addEventListener("click", () => answer(split === correctSplit, button));
+          options.append(button);
+        }
+        if (focusFirst) options.querySelector("button")?.focus();
+      }
+
+      function answer(correct: boolean, selected: HTMLButtonElement) {
+        if (answered) return;
+        answered = true;
+        if (correct) points += 1;
+        const [answerWord, correctSplit] = questions[current];
+
+        options.querySelectorAll("button").forEach((button) => {
+          button.disabled = true;
+          if (button.dataset.correct === "true") button.classList.add("is-correct");
+        });
+        if (!correct) selected.classList.add("is-wrong");
+
+        feedback.className = `quiz-feedback ${correct ? "is-correct" : "is-wrong"}`;
+        feedback.textContent = correct
+          ? `Benar. ${answerWord} dipenggal menjadi ${correctSplit}.`
+          : `Belum tepat. Pemenggalan yang benar adalah ${correctSplit}.`;
+        feedback.hidden = false;
+        score.textContent = String(points);
+        next.textContent = current === questions.length - 1 ? "Lihat hasil" : "Soal berikutnya";
+        next.hidden = false;
+        next.focus();
+      }
+
+      function showResult() {
+        finished = true;
+        progress.textContent = `${questions.length} / ${questions.length}`;
+        word.textContent = "Selesai.";
+        feedback.className = "quiz-feedback is-result";
+        feedback.textContent = `Skor kamu ${points} dari ${questions.length}. ${
+          points === questions.length ? "Mantap!" : "Coba lagi untuk meningkatkan skor."
+        }`;
+        feedback.hidden = false;
+        options.replaceChildren();
+        next.textContent = "Ulangi latihan";
+        next.hidden = false;
+      }
+
+      function startQuiz(focusFirst = false) {
+        questions = shuffle(pool).slice(0, Math.min(count, pool.length));
+        current = 0;
+        points = 0;
+        finished = false;
+        renderQuestion(focusFirst);
+      }
+
+      next.addEventListener("click", () => {
+        if (finished) {
+          startQuiz(true);
+        } else if (current === questions.length - 1) {
+          showResult();
+        } else {
+          current += 1;
+          renderQuestion(true);
+        }
+      });
+
+      startQuiz();
+    }
+  </script>
+</BaseLayout>

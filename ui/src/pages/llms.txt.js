@@ -30,6 +30,8 @@ ${link("/sitemap-index.xml", "Peta situs", "Daftar seluruh URL untuk perayapan."
 ${link("/kuis/", "Kuis", "Permainan kosakata.")}
 ${link("/tebak-kata/", "Tebak kata", "Permainan tebak kata.")}
 ${link("/teka-silang/", "Teka-teki silang", "Permainan teka-teki silang.")}
+${link("/suku-kata/", "Suku kata", "Latihan memenggal kata menjadi suku kata.")}
+${link("/anagram/", "Anagram", "Permainan menyusun huruf acak menjadi kata.")}
 `;
   return new Response(body, {
     headers: {

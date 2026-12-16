@@ -1567,6 +1567,124 @@ main {
   text-underline-offset: 3px;
 }
 
+/* Syllable and anagram games. */
+.syllable-word {
+  margin: 6px 0 0;
+  font-size: clamp(36px, 6vw, 56px);
+  font-weight: 550;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.anagram-clue {
+  margin-top: 0;
+}
+
+.anagram-clue[hidden] {
+  display: none;
+}
+
+.anagram-letters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 26px auto 0;
+}
+
+.anagram-letter {
+  min-width: 46px;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 650;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.anagram-letter:hover:not([aria-disabled="true"]) {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+}
+
+.anagram-letter[aria-disabled="true"] {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.anagram-slots {
+  display: grid;
+  grid-template-columns: repeat(var(--anagram-length, 4), minmax(0, 1fr));
+  gap: 6px;
+  width: min(420px, 100%);
+  margin: 22px auto 0;
+}
+
+.anagram-slot {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  font-size: clamp(20px, 4vw, 28px);
+  font-weight: 650;
+  text-transform: uppercase;
+}
+
+.anagram-slot.is-empty {
+  background: var(--soft);
+}
+
+.anagram-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 22px;
+}
+
+.anagram-secondary {
+  min-height: 46px;
+  padding: 0 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.anagram-secondary:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+}
+
+.anagram-secondary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.anagram-answer-link {
+  display: block;
+  width: fit-content;
+  margin: 16px auto 0;
+  font-size: 12px;
+  font-weight: 650;
+  text-underline-offset: 3px;
+}
+
+.anagram-answer-link[hidden],
+.anagram-letters[hidden],
+.anagram-slots[hidden] {
+  display: none;
+}
+
 /* Five-letter word game. */
 .word-game-page {
   width: min(720px, calc(100% - 48px));
@@ -2498,11 +2616,7 @@ main {
   }
 }
 
-@media (max-width: 640px) {
-  .section-wrap {
-    width: calc(100% - 32px);
-  }
-
+@media (max-width: 760px) {
   .site-header {
     grid-template-columns: 1fr auto;
     padding: 0 16px;
@@ -2542,6 +2656,23 @@ main {
   .primary-nav a:hover,
   .primary-nav a.active {
     background: var(--soft);
+  }
+
+  .site-footer {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 17px;
+    padding: 24px 16px;
+  }
+
+  .site-footer p {
+    margin: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .section-wrap {
+    width: calc(100% - 32px);
   }
 
   .brand > img {
@@ -2934,17 +3065,6 @@ main {
     width: calc(100% - 32px);
     margin-bottom: 72px;
     padding: 28px 20px;
-  }
-
-  .site-footer {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 17px;
-    padding: 24px 16px;
-  }
-
-  .site-footer p {
-    margin: 0;
   }
 }
 
