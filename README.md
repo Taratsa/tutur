@@ -206,9 +206,63 @@ API yang sama melayani MCP (Streamable HTTP, tanpa sesi) di `/api/mcp` dengan
 tool `search` dan `get_word`. Kuota rate limit-nya digabung dengan
 `/api/search`; panggilan tool dicatat ke Umami sebagai event `mcp-tool`.
 
+Endpoint publik: `https://tutur.taratsa.id/api/mcp` (transport Streamable HTTP,
+tanpa autentikasi).
+
+**Claude (web, Desktop, mobile)**: buka
+[claude.ai/customize/connectors](https://claude.ai/customize/connectors), pilih
+**Add** → **Add custom connector**, tempel URL di atas, dan pilih **No sign-in**.
+Pada paket Team/Enterprise, konektor ditambahkan oleh Owner.
+
+**ChatGPT (web; paket Business, Enterprise, atau Edu)**: buka
+[chatgpt.com/plugins](https://chatgpt.com/plugins), pilih **+** → **Add custom
+MCP server**, tempel URL, dan pilih tanpa autentikasi.
+
+**Claude Code**
+
 ```bash
 claude mcp add --transport http tutur https://tutur.taratsa.id/api/mcp
 ```
+
+**Codex** (`~/.codex/config.toml`)
+
+```toml
+[mcp_servers.tutur]
+url = "https://tutur.taratsa.id/api/mcp"
+```
+
+**Cursor** (`~/.cursor/mcp.json` atau `.cursor/mcp.json`)
+
+```json
+{
+  "mcpServers": {
+    "tutur": { "url": "https://tutur.taratsa.id/api/mcp" }
+  }
+}
+```
+
+**VS Code (GitHub Copilot)**: jalankan **MCP: Add Server**, atau buat
+`.mcp.json` di root workspace:
+
+```json
+{
+  "mcpServers": {
+    "tutur": { "type": "http", "url": "https://tutur.taratsa.id/api/mcp" }
+  }
+}
+```
+
+**Gemini CLI** (`~/.gemini/settings.json`)
+
+```json
+{
+  "mcpServers": {
+    "tutur": { "httpUrl": "https://tutur.taratsa.id/api/mcp" }
+  }
+}
+```
+
+Klien lain: pilih transport HTTP/Streamable HTTP dan isi URL yang sama.
 
 Pemakaian `GET /api/search` dikirim ke Umami sebagai event `api-search` (tipe
 pencarian, status HTTP, dan asal browser/klien; tanpa teks pencarian; IP klien

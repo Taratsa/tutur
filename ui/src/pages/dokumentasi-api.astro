@@ -62,6 +62,46 @@ const fetchExample = `const response = await fetch(
 const { results } = await response.json();
 console.log(results.map((item) => item.word));`;
 
+const mcpUrl = "https://tutur.taratsa.id/api/mcp";
+
+const mcpClients = [
+  {
+    name: "Claude (web, Desktop, mobile)",
+    steps:
+      "Buka claude.ai/customize/connectors, pilih Add → Add custom connector, tempel URL, lalu pilih No sign-in. Pada paket Team/Enterprise, konektor ditambahkan oleh Owner.",
+  },
+  {
+    name: "ChatGPT",
+    steps:
+      "Di web (paket Business, Enterprise, atau Edu), buka chatgpt.com/plugins, pilih + → Add custom MCP server, tempel URL, dan pilih tanpa autentikasi.",
+  },
+  {
+    name: "Claude Code",
+    steps: "Jalankan di terminal:",
+    code: `claude mcp add --transport http tutur ${mcpUrl}`,
+  },
+  {
+    name: "Codex",
+    steps: "Tambahkan ke ~/.codex/config.toml:",
+    code: `[mcp_servers.tutur]\nurl = "${mcpUrl}"`,
+  },
+  {
+    name: "Cursor",
+    steps: "Tambahkan ke ~/.cursor/mcp.json atau .cursor/mcp.json:",
+    code: JSON.stringify({ mcpServers: { tutur: { url: mcpUrl } } }, null, 2),
+  },
+  {
+    name: "VS Code (GitHub Copilot)",
+    steps: "Jalankan perintah MCP: Add Server, atau buat .mcp.json di root workspace:",
+    code: JSON.stringify({ mcpServers: { tutur: { type: "http", url: mcpUrl } } }, null, 2),
+  },
+  {
+    name: "Gemini CLI",
+    steps: "Tambahkan ke ~/.gemini/settings.json:",
+    code: JSON.stringify({ mcpServers: { tutur: { httpUrl: mcpUrl } } }, null, 2),
+  },
+];
+
 const errors = [
   {
     status: "400",
@@ -180,7 +220,7 @@ const errors = [
         <h2 id="api-mcp-title">Server MCP</h2>
       </div>
       <p>Klien MCP (Streamable HTTP, tanpa sesi dan tanpa kunci) dapat memakai endpoint berikut:</p>
-      <pre>https://tutur.taratsa.id/api/mcp</pre>
+      <pre>{mcpUrl}</pre>
       <ul class="api-endpoints">
         <li>
           <code>search</code>
@@ -195,6 +235,15 @@ const errors = [
           </p>
         </li>
       </ul>
+      <h3>Cara menghubungkan</h3>
+      {mcpClients.map((client) => (
+        <>
+          <h4>{client.name}</h4>
+          <p>{client.steps}</p>
+          {client.code && <pre>{client.code}</pre>}
+        </>
+      ))}
+      <p>Klien lain: pilih transport HTTP/Streamable HTTP dan isi URL yang sama.</p>
     </section>
 
     <section aria-labelledby="api-limits-title">

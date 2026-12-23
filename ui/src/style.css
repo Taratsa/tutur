@@ -3352,6 +3352,8 @@ main {
 /* Dokumentasi API */
 .api-docs {
   display: grid;
+  /* minmax(0, …): <pre> yang lebar harus digulir, bukan melebarkan halaman. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 44px;
   max-width: 860px;
 }
