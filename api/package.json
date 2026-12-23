@@ -12,7 +12,9 @@
     "test": "bun test test"
   },
   "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
     "@tutur/shared": "workspace:*",
-    "hono": "5.0.3"
+    "hono": "5.0.5",
+    "zod": "4.6.7"
   }
 }

@@ -25,7 +25,7 @@ function findFirstVowel(word: string, start: number): number {
 }
 
 // Rima akhir: kunci adalah isi kata dari vokal terakhir yang relevan.
-export function rhymeKey(value: unknown): string {
+export function rhymeKey(value: string): string {
   const lastWord = lastWordOf(fold(tokenText(value)));
   const lastVowel = findLastVowel(lastWord, lastWord.length);
   if (lastVowel === -1) return lastWord;
@@ -36,7 +36,7 @@ export function rhymeKey(value: unknown): string {
 }
 
 // Rima awal (aliterasi): kunci adalah konsonan pembuka plus vokal pertama.
-export function alliterationKey(value: unknown): string {
+export function alliterationKey(value: string): string {
   const lastWord = lastWordOf(fold(tokenText(value)));
   const firstVowel = findFirstVowel(lastWord, 0);
   if (firstVowel === -1) return lastWord;

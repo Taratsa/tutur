@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, spyOn, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import { rm } from "node:fs/promises";
 import { createApp } from "../src/app.ts";
@@ -648,4 +648,89 @@ test("v6-only headwords are searchable and rhyme-enabled", async () => {
     )
     .all();
   expect(rhymeRows.map((row) => row.kind).sort()).toEqual(["akhir", "awal"]);
+});
+
+test("serves the search and get_word tools over MCP", async () => {
+  await buildDatabase(fixture, "test-mcp.sqlite");
+  const db = new Database("test-mcp.sqlite", { readonly: true });
+  try {
+    const app = createApp({ db, env: { RATE_LIMIT_PER_MINUTE: "5" } });
+    const post = (body) =>
+      app.request("/api/mcp", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json, text/event-stream",
+        },
+        body,
+      });
+    const call = async (name, args) => {
+      const response = await post(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: { name, arguments: args },
+        }),
+      );
+      expect(response.status).toBe(200);
+      const raw = await response.text();
+      return JSON.parse(/^data: (.*)$/mu.exec(raw)?.[1] ?? raw).result;
+    };
+
+    const word = await call("get_word", { word: "  Bahasa " });
+    expect(JSON.parse(word.content[0].text)).toMatchObject({
+      word: "bahasa",
+      url: "https://tutur.taratsa.id/kata/bahasa/",
+      definitions: ["sistem lambang bunyi"],
+      derivations: ["berbahasa"],
+    });
+    expect((await call("get_word", { word: "tidakada" })).isError).toBe(true);
+    const found = await call("search", { query: "bahasa", type: "dictionary" });
+    expect(JSON.parse(found.content[0].text).results[0].url).toBe(
+      "https://tutur.taratsa.id/kata/bahasa/",
+    );
+
+    expect((await post("[]")).status).toBe(400);
+    expect((await post("x".repeat(70_000))).status).toBe(413);
+    await post("{");
+    expect((await app.request("/api/search?q=bahasa")).status).toBe(429);
+  } finally {
+    db.close();
+    await rm("test-mcp.sqlite", { force: true });
+  }
+});
+
+test("reports API usage to Umami without the search text and survives its outage", async () => {
+  const fetchSpy = spyOn(globalThis, "fetch").mockRejectedValue(new Error("offline"));
+  const warnSpy = spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    const db = new Database(":memory:");
+    const env = { UMAMI_URL: "https://umami.test", UMAMI_WEBSITE_ID: "site", TRUST_PROXY: "1" };
+    const app = createApp({ db, env });
+    const invalid = await app.request("/api/search?q=rahasia&type=bocor", {
+      headers: { "x-forwarded-for": "203.0.113.7" },
+    });
+    expect(invalid.status).toBe(400);
+    await app.request("/health");
+    await app.request("/api/search", { method: "OPTIONS" });
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchSpy.mock.calls[0];
+    expect(url).toBe("https://umami.test/api/send");
+    expect(init.body).not.toContain("rahasia");
+    expect(init.body).not.toContain("bocor");
+    expect(JSON.parse(init.body).payload).toMatchObject({
+      website: "site",
+      ip: "203.0.113.7",
+      data: { type: "invalid", status: 400, source: "client" },
+    });
+
+    await createApp({ db, env: {} }).request("/api/search?q=a&type=bocor");
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    db.close();
+  } finally {
+    fetchSpy.mockRestore();
+    warnSpy.mockRestore();
+  }
 });

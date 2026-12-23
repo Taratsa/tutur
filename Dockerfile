@@ -154,18 +154,24 @@ while (queue.length) {
     }
   }
 }
-let honoResolved;
-try {
-  honoResolved = require.resolve("hono", { paths: ["/app/api"] });
-} catch {
-  throw new Error("hono tidak ditemukan untuk runtime API");
+// Dependensi runtime API beserta turunannya.
+const apiManifest = JSON.parse(readFileSync("/app/api/package.json", "utf8"));
+const apiQueue = Object.keys(apiManifest.dependencies)
+  .filter((pkg) => pkg !== "@tutur/shared")
+  .map((pkg) => ({ pkg, paths: ["/app/api"] }));
+const apiQueued = new Set(apiQueue.map((item) => item.pkg));
+while (apiQueue.length) {
+  const { pkg, paths } = apiQueue.shift();
+  const sourceDir = resolvePkgDir(pkg, paths);
+  if (!sourceDir) throw new Error(pkg + " tidak ditemukan untuk runtime API");
+  cpSync(sourceDir, "/app/runtime-api/node_modules/" + pkg, { recursive: true, dereference: true });
+  const manifest = JSON.parse(readFileSync(sourceDir + "/package.json", "utf8"));
+  for (const dependency of Object.keys(manifest.dependencies ?? {})) {
+    if (apiQueued.has(dependency)) continue;
+    apiQueued.add(dependency);
+    apiQueue.push({ pkg: dependency, paths: [sourceDir] });
+  }
 }
-const honoMarker = "/hono/";
-cpSync(
-  honoResolved.slice(0, honoResolved.lastIndexOf(honoMarker) + honoMarker.length),
-  "/app/runtime-api/node_modules/hono",
-  { recursive: true, dereference: true },
-);
 cpSync("/app/shared", "/app/runtime-api/node_modules/@tutur/shared", { recursive: true, dereference: true });
 '
 EOF
@@ -187,7 +193,7 @@ ENV NODE_ENV=production \
 COPY --from=build /app/ui/dist ui/dist
 COPY --from=build /app/runtime-ui/node_modules ui/node_modules
 
-# API pencarian: sumber, hono, dan @tutur/shared (salinan nyata, tanpa symlink)
+# API pencarian + MCP: sumber, dependensi, dan @tutur/shared (salinan nyata, tanpa symlink)
 COPY --from=build /app/api/src api/src
 COPY --from=build /app/runtime-api/node_modules api/node_modules
 

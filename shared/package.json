@@ -10,6 +10,7 @@
     "./sanitize": "./src/sanitize.ts",
     "./grouping": "./src/grouping.ts",
     "./sitemap": "./src/sitemap.ts",
-    "./types": "./src/types.ts"
+    "./types": "./src/types.ts",
+    "./word": "./src/word.ts"
   }
 }

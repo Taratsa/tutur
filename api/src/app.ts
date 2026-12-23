@@ -1,14 +1,24 @@
 import { cors } from "hono/cors";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { compress } from "hono/compress";
 import type { Context } from "hono";
 import type { Database } from "bun:sqlite";
+import * as z from "zod";
+import { createMcp, MCP_TOOLS } from "./mcp.ts";
 import { createSearcher, SearchInputError, validateSearchParams } from "./search.ts";
 import type { SearchParams } from "./search.ts";
 
 const SEARCH_CACHE_CONTROL = "public, max-age=60, stale-while-revalidate=300";
+// Umami membuang event ber-User-Agent bot (termasuk curl dan pustaka HTTP), jadi
+// pengiriman server-ke-server memakai UA tetap yang lolos filter tersebut.
+const UMAMI_USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) TuturAPI/1.0";
+const TOOL_CALL = z.object({
+  method: z.literal("tools/call"),
+  params: z.object({ name: z.string() }),
+});
 
-type JsonErrorStatus = 400 | 404 | 429 | 500;
+type JsonErrorStatus = 400 | 404 | 413 | 429 | 500;
 type AppEnv = Record<string, string | undefined>;
 
 function allowedOrigins(value: string | undefined): Set<string> {
@@ -102,16 +112,43 @@ export function createApp({
     cors({ origin: publicAccess ? "*" : (origin) => (origins.has(origin) ? origin : "") }),
   );
 
-  app.get("/health", (c) => c.json({ status: "ok" }, 200, { "Cache-Control": "no-store" }));
-  app.get("/api/search", (c: Context) => {
-    let query: SearchParams;
-    try {
-      query = validateSearchParams(c.req.query());
-    } catch (error) {
-      if (error instanceof SearchInputError) return jsonError(c, 400, error.message);
-      throw error;
-    }
-    const timestamp = now();
+  // Analitik pemakaian API: aktif hanya bila kedua variabel diisi. Teks pencarian
+  // tidak pernah dikirim, dan respons tidak menunggu Umami.
+  const { UMAMI_URL: umamiUrl, UMAMI_WEBSITE_ID: umamiWebsiteId } = env;
+  const umamiEndpoint = umamiUrl && umamiWebsiteId ? new URL("/api/send", umamiUrl).href : null;
+
+  function track(c: Context, name: string, data: Record<string, string | number>): void {
+    if (!umamiEndpoint) return;
+    const client = clientKey(c, trustProxy);
+    const url = new URL(c.req.url);
+    void fetch(umamiEndpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "User-Agent": UMAMI_USER_AGENT },
+      body: JSON.stringify({
+        type: "event",
+        payload: {
+          website: umamiWebsiteId,
+          hostname: url.hostname,
+          url: url.pathname,
+          name,
+          // Tanpa proxy tepercaya IP klien tidak diketahui.
+          ip: client === "local" ? undefined : client,
+          data: { ...data, source: c.req.header("sec-fetch-site") ? "browser" : "client" },
+        },
+      }),
+      signal: AbortSignal.timeout(3000),
+    }).catch((error) => console.warn("Umami tracking failed:", error.message));
+  }
+
+  app.use("/api/search", async (c, next) => {
+    await next();
+    // Nilai tak valid (400) tidak diteruskan apa adanya.
+    const type = c.res.status === 400 ? "invalid" : (c.req.query("type") ?? "all");
+    track(c, "api-search", { type, status: c.res.status });
+  });
+
+  // Satu kuota per klien untuk /api/search dan /api/mcp.
+  function rateLimited(c: Context, timestamp: number) {
     const client = clientKey(c, trustProxy);
     const window = clients.get(client);
     if (!window || timestamp - window.startedAt >= windowMs) {
@@ -131,6 +168,56 @@ export function createApp({
     } else {
       window.count += 1;
     }
+    return null;
+  }
+
+  const mcp = createMcp({
+    db,
+    searchPrepared,
+    siteUrl: env.SITE_URL || "https://tutur.taratsa.id",
+  });
+  app.all(
+    "/api/mcp",
+    bodyLimit({
+      maxSize: 64 * 1024,
+      onError: (c) => jsonError(c, 413, "Request body is too large"),
+    }),
+    async (c) => {
+      const limited = rateLimited(c, now());
+      if (limited) return limited;
+      let parsedBody: unknown;
+      if (c.req.method === "POST") {
+        try {
+          parsedBody = await c.req.json();
+        } catch {
+          return jsonError(c, 400, "Invalid JSON");
+        }
+        // Batch akan meloloskan banyak panggilan dengan satu jatah rate limit.
+        if (Array.isArray(parsedBody)) return jsonError(c, 400, "Batch requests are not supported");
+      }
+      const response = await mcp.fetch(c.req.raw, { parsedBody });
+      const call = TOOL_CALL.safeParse(parsedBody);
+      if (call.success) {
+        const { name } = call.data.params;
+        const tool = MCP_TOOLS.includes(name) ? name : "unknown";
+        track(c, "mcp-tool", { tool, status: response.status });
+      }
+      return response;
+    },
+  );
+
+  app.get("/health", (c) => c.json({ status: "ok" }, 200, { "Cache-Control": "no-store" }));
+  app.get("/api/search", (c: Context) => {
+    let query: SearchParams;
+    try {
+      query = validateSearchParams(c.req.query());
+    } catch (error) {
+      if (error instanceof SearchInputError) return jsonError(c, 400, error.message);
+      throw error;
+    }
+    const timestamp = now();
+    const limited = rateLimited(c, timestamp);
+    if (limited) return limited;
 
     const cacheKey = `${query.query}\u0000${query.type}\u0000${query.limit}`;
     const cacheHit = lookupCache(cacheKey, timestamp);

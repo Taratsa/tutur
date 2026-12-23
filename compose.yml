@@ -38,6 +38,11 @@ services:
       # Di belakang Caddy: batas 120 req/menit diterapkan per IP klien
       # (X-Forwarded-For yang ditulis ulang oleh Caddy), bukan satu bucket global.
       TRUST_PROXY: "1"
+      # Basis tautan absolut pada hasil MCP (/api/mcp).
+      SITE_URL: ${SITE_URL:-https://tutur.taratsa.id}
+      # Pemakaian API dicatat sebagai event "api-search"; UMAMI_URL= mematikan.
+      UMAMI_URL: ${UMAMI_URL-https://umami.taratsa.id}
+      UMAMI_WEBSITE_ID: ${UMAMI_WEBSITE_ID-2d61f2c6-008f-4480-8bdb-9ecc6e4da3fb}
     healthcheck:
       test:
         [

@@ -117,7 +117,7 @@ try {
       });
       // Validation builds are production builds, so drop analytics traffic
       // instead of sending test pageviews to the real collector.
-      await context.route(/umami\.kenadera\.org/u, (route) => route.abort());
+      await context.route(/umami\.taratsa\.id/u, (route) => route.abort());
       const page = await context.newPage();
       for (const scan of viewport.scans) {
         const response = await page.goto(requestPath(scan.path), { waitUntil: "load" });

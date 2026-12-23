@@ -280,7 +280,7 @@ export function buildDatabase(data: PreparedData, outputPath: string): void {
         definitionId += 1;
       }
       for (let index = 0; index < (entry.v6Definitions?.length ?? 0); index += 1) {
-        const definition = entry.v6Definitions[index]!;
+        const definition = entry.v6Definitions![index]!;
         insertDefinition.run(
           definitionId,
           entry.id,

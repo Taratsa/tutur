@@ -200,6 +200,22 @@ p99 711 ms; exact match 1.007 RPS dengan p99 317 ms; worst case awal
 (Caddy/nginx) yang menyetel `x-forwarded-for`; tanpa itu, header tersebut
 diabaikan agar rate limiter tidak bisa dilewati dengan header palsu.
 
+### Server MCP
+
+API yang sama melayani MCP (Streamable HTTP, tanpa sesi) di `/api/mcp` dengan
+tool `search` dan `get_word`. Kuota rate limit-nya digabung dengan
+`/api/search`; panggilan tool dicatat ke Umami sebagai event `mcp-tool`.
+
+```bash
+claude mcp add --transport http tutur https://tutur.taratsa.id/api/mcp
+```
+
+Pemakaian `GET /api/search` dikirim ke Umami sebagai event `api-search` (tipe
+pencarian, status HTTP, dan asal browser/klien; tanpa teks pencarian; IP klien
+hanya bila `TRUST_PROXY=1`) jika `UMAMI_URL` dan `UMAMI_WEBSITE_ID` diisi.
+`compose.yml` mengaktifkannya secara default. Respons yang dilayani dari cache
+browser atau CDN tidak sampai ke API sehingga tidak terhitung.
+
 `api/.env.example` berisi `PORT`, `SEARCH_DB_PATH`, `CORS_ORIGIN`, dan batas
 rate. Atur `CORS_ORIGIN` secara eksplisit di produksi; jangan membuka semua
 origin tanpa alasan. Rate limiter bawaan bersifat process-local, sehingga

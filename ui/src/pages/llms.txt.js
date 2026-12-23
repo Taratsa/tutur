@@ -1,10 +1,15 @@
-import { absoluteRoute } from "../lib/site.js";
+import { absoluteRoute, SITE_URL } from "../lib/site.js";
 
 export const prerender = true;
 
 const link = (path, title, note) => `- [${title}](${absoluteRoute(path)}): ${note}`;
 
 export function GET() {
+  const search = new URL(
+    import.meta.env.PUBLIC_SEARCH_API_URL || "http://localhost:3001/api/search",
+    SITE_URL,
+  );
+  const mcp = new URL("mcp", search);
   const body = `# Tutur
 
 > Kamus Bahasa Indonesia daring: arti kata (KBBI), kata baku, sinonim, antonim, bentuk slang, etimologi, rima, dan panduan ejaan. Konten berbahasa Indonesia.
@@ -17,10 +22,19 @@ ${link("/huruf/a/", "Indeks huruf", "Daftar kata per huruf awal di `/huruf/<huru
 ${link("/populer/", "Kata populer", "Kata yang paling sering dipakai.")}
 ${link("/rima/", "Rima", "Kelompok kata berima akhir dan awal.")}
 
+## API dan MCP
+
+Akses mesin gratis tanpa kunci, maksimal 120 permintaan per menit per IP.
+
+- REST: \`GET ${search}?q=<kata>&type=all&limit=20\` (JSON).
+- MCP (Streamable HTTP, tanpa sesi): \`${mcp}\`
+- Tool MCP \`search\`: argumen \`query\`, \`type\` (all, dictionary, baku, sinonim, antonim, slang, rima, rima-awal), \`limit\` (1-50).
+- Tool MCP \`get_word\`: argumen \`word\`; definisi KBBI, suku kata, pelafalan, sinonim, antonim, bentuk slang, etimologi, dan contoh.
+
 ## Rujukan
 
 ${link("/ejaan/kata-pengantar/", "Panduan ejaan", "Ringkasan Pedoman Umum Ejaan Bahasa Indonesia: huruf, kata, tanda baca, serapan.")}
-${link("/dokumentasi-api/", "Dokumentasi API", "API JSON publik `GET /api/search` (CORS terbuka, ber-rate-limit).")}
+${link("/dokumentasi-api/", "Dokumentasi API", "API JSON publik dan server MCP (CORS terbuka, ber-rate-limit).")}
 ${link("/sumber/", "Sumber data", "Asal data dan lisensi.")}
 ${link("/about/", "Tentang proyek", "Kepemilikan dan batasan layanan.")}
 
