@@ -58,3 +58,4 @@ data/kaikki/*
 
 ### Korpus Leipzig besar: diambil via scripts/fetch-leipzig.ts, tidak di-commit
 data/leipzig/*/
+.codegraph/
