@@ -9,22 +9,23 @@
     "api"
   ],
   "scripts": {
-    "dev": "bun scripts/dev.mjs",
-    "data:prepare": "bun scripts/prepare-data.mjs",
+    "dev": "bun scripts/dev.ts",
+    "data:prepare": "bun scripts/prepare-data.ts",
     "api:build": "bun run --cwd api build",
     "api:benchmark": "bun run --cwd api benchmark",
     "api:test": "bun run --cwd api test",
     "ui:build": "bun run --cwd ui build",
     "ui:check": "bun run --cwd ui check",
-    "build": "bun scripts/build-all.mjs",
-    "validate": "bun scripts/validate-output.mjs",
-    "validate:ssr": "bun scripts/validate-ssr.mjs",
-    "validate:a11y": "bun scripts/validate-a11y.mjs",
-    "lint": "bun scripts/lint.mjs",
-    "stress": "bun scripts/stress-test.mjs",
-    "format:check": "prettier --check package.json .prettierrc.json 'shared/**/*.{js,ts}' 'api/**/*.{js,ts}' 'ui/**/*.{astro,svelte,js,css}' ui/astro.config.mjs 'scripts/**/*.mjs' 'README.md'",
+    "build": "bun scripts/build-all.ts",
+    "validate": "bun scripts/validate-output.ts",
+    "validate:ssr": "bun scripts/validate-ssr.ts",
+    "validate:a11y": "bun scripts/validate-a11y.ts",
+    "typecheck": "tsc -p . && bun run ui:check",
+    "lint": "bun scripts/lint.ts",
+    "stress": "bun scripts/stress-test.ts",
+    "format:check": "prettier --check package.json .prettierrc.json 'shared/**/*.ts' 'api/**/*.ts' 'ui/**/*.{astro,svelte,ts,css}' 'scripts/**/*.ts' 'README.md'",
     "test": "bun test shared/test api/test ui/test",
-    "clean": "bun scripts/clean-generated.mjs"
+    "clean": "bun scripts/clean-generated.ts"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",

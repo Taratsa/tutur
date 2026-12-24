@@ -10,5 +10,12 @@
     "noUncheckedIndexedAccess": false,
     "types": ["bun"]
   },
-  "include": ["api/src/**/*.ts", "shared/src/**/*.ts"]
+  "include": [
+    "api/src/**/*.ts",
+    "api/scripts/**/*.ts",
+    "api/test/**/*.ts",
+    "shared/src/**/*.ts",
+    "shared/test/**/*.ts",
+    "scripts/**/*.ts"
+  ]
 }

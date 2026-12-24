@@ -1,10 +1,10 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import PageHero from "../components/PageHero.astro";
-import { loadSiteData } from "../lib/build-data.js";
-import { sitePath } from "../lib/site.js";
-import { clueFromDefinition } from "../lib/clue.js";
-import { scrambleWord } from "../lib/anagram-game.js";
+import { loadSiteData } from "../lib/build-data.ts";
+import { sitePath } from "../lib/site.ts";
+import { clueFromDefinition } from "../lib/clue.ts";
+import { scrambleWord } from "../lib/anagram-game.ts";
 import type { PreparedData } from "@tutur/shared/types";
 
 export const prerender = true;
@@ -142,7 +142,7 @@ const initialLetters = [...scrambleWord(initial.word, () => 0.37)];
   </section>
 
   <script>
-    import { scrambleWord } from "../lib/anagram-game.js";
+    import { scrambleWord } from "../lib/anagram-game.ts";
 
     type Puzzle = { word: string; slug: string; clue: string };
     const game = document.querySelector<HTMLElement>("[data-anagram]");

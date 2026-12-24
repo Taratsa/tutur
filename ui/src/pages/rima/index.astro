@@ -1,10 +1,10 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import PageHero from "../../components/PageHero.astro";
-import { getPopularRhymeGroups } from "../../lib/server-data.js";
+import { getPopularRhymeGroups } from "../../lib/server-data.ts";
 import { alliterationKey, rhymeKey } from "@tutur/shared/rhyme";
-import { rhymeDisplay, rhymePath } from "../../lib/rhyme.js";
-import { sitePath } from "../../lib/site.js";
+import { rhymeDisplay, rhymePath } from "../../lib/rhyme.ts";
+import { sitePath } from "../../lib/site.ts";
 
 export const prerender = false;
 

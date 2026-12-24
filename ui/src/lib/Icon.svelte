@@ -1,4 +1,5 @@
-<script>
+<script lang="ts">
+  import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
   import { FontAwesomeIcon } from "@fortawesome/svelte-fontawesome";
   import { faGithub } from "@fortawesome/free-brands-svg-icons";
   import {
@@ -24,8 +25,13 @@
     faTerminal,
   } from "@fortawesome/free-solid-svg-icons";
 
-  let { name, size = 20 } = $props();
-  const icons = {
+  interface Props {
+    name: string;
+    size?: number;
+  }
+
+  let { name, size = 20 }: Props = $props();
+  const icons: Record<string, IconDefinition> = {
     home: faHouse,
     book: faBookOpen,
     check: faCheckCircle,

@@ -1,9 +1,9 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import PageHero from "../components/PageHero.astro";
-import { loadSiteData } from "../lib/build-data.js";
-import { sitePath } from "../lib/site.js";
-import { syllableOptions } from "../lib/syllable-game.js";
+import { loadSiteData } from "../lib/build-data.ts";
+import { sitePath } from "../lib/site.ts";
+import { syllableOptions } from "../lib/syllable-game.ts";
 import type { PreparedData } from "@tutur/shared/types";
 
 export const prerender = true;
@@ -118,7 +118,7 @@ const initialOptions = syllableOptions(items[0][0], items[0][1]);
   </section>
 
   <script>
-    import { syllableOptions } from "../lib/syllable-game.js";
+    import { syllableOptions } from "../lib/syllable-game.ts";
 
     type Item = [word: string, split: string];
     const quiz = document.querySelector<HTMLElement>("[data-syllable-quiz]");

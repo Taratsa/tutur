@@ -1,13 +1,12 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import PageHero from "../components/PageHero.astro";
-import { loadSiteData } from "../lib/build-data.js";
-import { sitePath } from "../lib/site.js";
-import type { PreparedData } from "@tutur/shared/types";
+import { loadSiteData } from "../lib/build-data.ts";
+import { sitePath } from "../lib/site.ts";
 
 export const prerender = true;
 
-const data = (await loadSiteData()) as PreparedData;
+const data = await loadSiteData();
 const relations = data.relations.baku;
 const entriesByWord = new Map(data.entries.map((entry) => [entry.normalizedWord, entry]));
 const questionPool = relations.flatMap((relation) => {
@@ -93,27 +92,35 @@ const firstQuestion = questions[0];
     </noscript>
   </section>
 
-  <script is:inline>
-    const quiz = document.querySelector("[data-quiz]");
+  <script>
+    type Question = { correct: string; wrong: string; definition: string };
+    type RoundOption = { word: string; correct: boolean };
+
+    const quiz = document.querySelector<HTMLElement>("[data-quiz]");
 
     if (quiz instanceof HTMLElement) {
-      const options = quiz.querySelector("#quiz-options");
-      const prompt = quiz.querySelector("#quiz-prompt");
-      const definitionPanel = quiz.querySelector(".quiz-definition");
-      const definition = quiz.querySelector("#quiz-definition");
-      const progress = quiz.querySelector("#quiz-progress");
-      const score = quiz.querySelector("#quiz-score");
-      const feedback = quiz.querySelector("#quiz-feedback");
-      const next = quiz.querySelector("#quiz-next");
+      const required = <ElementType extends Element>(selector: string) => {
+        const element = quiz.querySelector<ElementType>(selector);
+        if (!element) throw new Error(`Missing quiz element: ${selector}`);
+        return element;
+      };
+      const options = required<HTMLElement>("#quiz-options");
+      const prompt = required<HTMLElement>("#quiz-prompt");
+      const definitionPanel = required<HTMLElement>(".quiz-definition");
+      const definition = required<HTMLElement>("#quiz-definition");
+      const progress = required<HTMLElement>("#quiz-progress");
+      const score = required<HTMLElement>("#quiz-score");
+      const feedback = required<HTMLElement>("#quiz-feedback");
+      const next = required<HTMLButtonElement>("#quiz-next");
 
-      const questionPool = JSON.parse(quiz.dataset.questions || "[]");
-      let questions = [];
+      const questionPool = JSON.parse(quiz.dataset.questions || "[]") as Question[];
+      let questions: Question[] = [];
       let current = 0;
       let points = 0;
       let answered = false;
       let finished = false;
 
-      function shuffle(items) {
+      function shuffle<T>(items: readonly T[]): T[] {
         const shuffled = [...items];
         for (let index = shuffled.length - 1; index > 0; index -= 1) {
           const swapIndex = Math.floor(Math.random() * (index + 1));
@@ -135,7 +142,7 @@ const firstQuestion = questions[0];
         next.hidden = true;
         options.replaceChildren();
 
-        const roundOptions = [
+        const roundOptions: RoundOption[] = [
           { word: question.correct, correct: true },
           { word: question.wrong, correct: false },
         ];
@@ -153,12 +160,12 @@ const firstQuestion = questions[0];
         if (focusFirst) options.querySelector("button")?.focus();
       }
 
-      function answer(correct, selected) {
+      function answer(correct: boolean, selected: HTMLButtonElement) {
         if (answered) return;
         answered = true;
         if (correct) points += 1;
 
-        options.querySelectorAll("button").forEach((button) => {
+        options.querySelectorAll<HTMLButtonElement>("button").forEach((button) => {
           button.disabled = true;
           if (button.dataset.correct === "true") button.classList.add("is-correct");
         });

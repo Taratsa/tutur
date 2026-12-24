@@ -32,7 +32,7 @@ COPY data/leipzig data/leipzig
 # Pipeline data hanya bergantung pada shared/src + skrip persiapan. Layer ini
 # tetap ter-cache saat source api/ui berubah.
 COPY shared/src shared/src
-COPY scripts/prepare-data.mjs scripts/prepare-word-graph.ts scripts/leipzig-corpora.ts scripts/
+COPY scripts/prepare-data.ts scripts/prepare-word-graph.ts scripts/leipzig-corpora.ts scripts/
 RUN bun run data:prepare && bun scripts/prepare-word-graph.ts
 
 # Database builder hanya bergantung pada api; perubahan UI tidak memicu rebuild SQLite.

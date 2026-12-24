@@ -1,7 +1,7 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { loadSiteData } from "../lib/build-data.js";
-import { sitePath } from "../lib/site.js";
+import { loadSiteData } from "../lib/build-data.ts";
+import { sitePath } from "../lib/site.ts";
 import type { PreparedData } from "@tutur/shared/types";
 
 export const prerender = true;
@@ -106,7 +106,7 @@ const keyboardRows = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
   </section>
 
   <script>
-    import { scoreGuess } from "../lib/word-game.js";
+    import { scoreGuess } from "../lib/word-game.ts";
 
     const game = document.querySelector<HTMLElement>("[data-word-game]");
     if (game) {

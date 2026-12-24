@@ -13,7 +13,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { normalizeWord } from "../shared/src/normalization.ts";
 import { LEIPZIG_CORPORA } from "./leipzig-corpora.ts";
-import type { PreparedEntry } from "@tutur/shared/types";
+import type { PreparedEntry } from "../shared/src/types.ts";
 
 const root = new URL("../", import.meta.url);
 

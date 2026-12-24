@@ -29,14 +29,37 @@ if (!sourceDir || !corpusId) {
 const outDir = join(process.cwd(), "data", "leipzig", corpusBaseId(corpusId));
 await mkdir(outDir, { recursive: true });
 
-function lines(name) {
+function lines(name: string): string[] {
   const text = readFileSync(join(sourceDir, `${corpusId}-${name}.txt`), "utf8");
   return text.split("\n");
 }
 
+interface WordRow {
+  id: number;
+  word: string;
+  frequency: number;
+}
+
+interface SentenceRow {
+  id: number;
+  text: string;
+}
+
+interface CoPairRow {
+  word1_id: number;
+  word2_id: number;
+  frequency: number;
+  significance: number;
+}
+
 // Satu baris data per baris berkas (tetap JSON valid) agar pembaca bisa
 // mengalirkan berkas ratusan MB tanpa memuat seluruh array ke memori.
-async function writeJsonStream(fileName, rootKey, rows, format) {
+async function writeJsonStream<T>(
+  fileName: string,
+  rootKey: string,
+  rows: Iterable<T>,
+  format: (row: T) => string,
+): Promise<void> {
   const sink = Bun.file(join(outDir, `leipzig_${fileName}__JSON.json`)).writer();
   await sink.write(`{"${rootKey}":[\n`);
   let first = true;
@@ -53,8 +76,8 @@ async function writeJsonStream(fileName, rootKey, rows, format) {
 }
 
 // --- words: id -> word (+ frekuensi dari kolom 3 bila tersedia) ---------------
-const wordById = new Map();
-const wordFrequency = new Map();
+const wordById = new Map<number, string>();
+const wordFrequency = new Map<number, number>();
 for (const line of lines("words")) {
   if (!line) continue;
   const parts = line.split("\t");
@@ -67,7 +90,7 @@ for (const line of lines("words")) {
 console.log("word types:", wordById.size);
 
 // --- sentences: id -> text ------------------------------------------------------
-const sentenceRows = [];
+const sentenceRows: SentenceRow[] = [];
 for (const line of lines("sentences")) {
   if (!line) continue;
   const parts = line.split("\t");
@@ -78,14 +101,14 @@ for (const line of lines("sentences")) {
 console.log("sentences:", sentenceRows.length);
 
 // --- words rows ----------------------------------------------------------------
-const wordRows = [];
+const wordRows: WordRow[] = [];
 for (const [id, word] of wordById) {
   const frequency = wordFrequency.get(id) ?? 0;
   wordRows.push({ id, word, frequency });
 }
 
 // --- pasangan co_s / co_n -------------------------------------------------------
-function* pairRows(name) {
+function* pairRows(name: string): Generator<CoPairRow> {
   for (const line of lines(name)) {
     if (!line) continue;
     const parts = line.split("\t");
@@ -120,7 +143,7 @@ await writeJsonStream("sentences", "leipzig_sentences", sentenceRows, (row) => J
 
 // --- metadata ---------------------------------------------------------------------
 const archivePath = archiveArg ?? join(sourceDir, "..", `${corpusId}.tar.gz`);
-let archiveBytes = null;
+let archiveBytes: number | null = null;
 try {
   archiveBytes = Bun.file(archivePath).size;
 } catch {

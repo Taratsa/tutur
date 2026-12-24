@@ -1,4 +1,4 @@
-// Kontrak data antara scripts/prepare-data.mjs (site.json) dan konsumennya:
+// Kontrak data antara scripts/prepare-data.ts (site.json) dan konsumennya:
 // api/src/database.ts saat build, dan halaman prerender pada UI.
 
 export interface ExtraItem {

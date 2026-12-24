@@ -1,8 +1,8 @@
 import type { APIRoute } from "astro";
 import sharp from "sharp";
 import taratsaIcon from "../../../../public/favicon.png?inline";
-import { getWordCard } from "../../../lib/server-data.js";
-import { SITE_URL, sitePath } from "../../../lib/site.js";
+import { getWordCard } from "../../../lib/server-data.ts";
+import { SITE_URL, sitePath } from "../../../lib/site.ts";
 
 export const prerender = false;
 const OG_IMAGE_REVISION = "2";

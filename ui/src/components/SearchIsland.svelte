@@ -1,13 +1,26 @@
-<script>
+<script lang="ts">
   import { onMount } from "svelte";
   import Icon from "../lib/Icon.svelte";
   import { normalizeWord, characterCount } from "@tutur/shared/normalization";
   import { alliterationKey, rhymeKey } from "@tutur/shared/rhyme";
-  import { sitePath } from "../lib/site.js";
-  import { createSearchClient } from "../lib/search-client.js";
+  import { sitePath } from "../lib/site.ts";
+  import { createSearchClient, type SearchResult } from "../lib/search-client.ts";
 
-  let { initialType = "all", compact = false } = $props();
-  const types = [
+  interface Props {
+    initialType?: string;
+    compact?: boolean;
+  }
+
+  interface SearchTypeOption {
+    id: string;
+    label: string;
+    icon: string;
+  }
+
+  type SearchState = "idle" | "loading" | "success" | "empty" | "offline" | "error";
+
+  let { initialType = "all", compact = false }: Props = $props();
+  const types: SearchTypeOption[] = [
     { id: "all", label: "Semua", icon: "layers" },
     { id: "dictionary", label: "Kamus", icon: "book" },
     { id: "baku", label: "Baku & Nonbaku", icon: "check" },
@@ -22,10 +35,10 @@
   let queryInput = $state("");
   let query = $state("");
   let activeType = $state(initialType);
-  let results = $state([]);
-  let state = $state("idle");
+  let results = $state<SearchResult[]>([]);
+  let state = $state<SearchState>("idle");
   let statusMessage = $state("Ketik minimal dua karakter.");
-  let inputTimer;
+  let inputTimer: Timer | number | undefined;
 
   function updateUrl() {
     const params = new URLSearchParams();
@@ -35,7 +48,10 @@
     history.replaceState(null, "", `${location.pathname}${search ? `?${search}` : ""}`);
   }
 
-  async function runSearch(nextQuery = query, nextType = activeType) {
+  async function runSearch(
+    nextQuery: string = query,
+    nextType: string = activeType,
+  ): Promise<void> {
     if (characterCount(nextQuery) < 2) {
       client.cancel();
       results = [];
@@ -52,13 +68,15 @@
       state = results.length ? "success" : "empty";
       statusMessage = results.length ? `${results.length} hasil.` : "Tidak ditemukan.";
     } catch (error) {
-      state = error.name === "TypeError" ? "offline" : "error";
-      statusMessage = state === "offline" ? "API pencarian tidak dapat dijangkau." : error.message;
+      const name = error instanceof Error ? error.name : "";
+      const message = error instanceof Error ? error.message : "";
+      state = name === "TypeError" ? "offline" : "error";
+      statusMessage = state === "offline" ? "API pencarian tidak dapat dijangkau." : message;
     }
   }
 
-  function handleInput(event) {
-    queryInput = event.currentTarget.value;
+  function handleInput(event: Event) {
+    queryInput = (event.currentTarget as HTMLInputElement).value;
     clearTimeout(inputTimer);
     inputTimer = setTimeout(() => {
       query = normalizeWord(queryInput);
@@ -67,7 +85,7 @@
     }, 200);
   }
 
-  function chooseType(type) {
+  function chooseType(type: string) {
     activeType = type;
     updateUrl();
     if (characterCount(query) >= 2) runSearch(query, type);
@@ -83,7 +101,10 @@
   onMount(() => {
     const params = new URLSearchParams(location.search);
     const requestedType = params.get("type");
-    activeType = types.some((type) => type.id === requestedType) ? requestedType : initialType;
+    activeType =
+      requestedType && types.some((type) => type.id === requestedType)
+        ? requestedType
+        : initialType;
     queryInput = params.get("q") ?? "";
     query = normalizeWord(queryInput);
     if (characterCount(query) >= 2) runSearch();
@@ -93,14 +114,14 @@
     };
   });
 
-  const typeLabel = (type) => types.find((item) => item.id === type)?.label ?? type;
-  const rhymeKeyLabel = (type, word) =>
+  const typeLabel = (type: string): string => types.find((item) => item.id === type)?.label ?? type;
+  const rhymeKeyLabel = (type: string, word: string): string | null =>
     type === "rima"
       ? `-${rhymeKey(word)}`
       : type === "rima-awal"
         ? `${alliterationKey(word)}-`
         : null;
-  const rhymeKeySuffix = (type, word) => {
+  const rhymeKeySuffix = (type: string, word: string): string => {
     const label = rhymeKeyLabel(type, word);
     return label ? ` · ${label}` : "";
   };

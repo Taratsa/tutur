@@ -1,14 +1,19 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { loadSiteData } from "../lib/build-data.js";
-import { buildCrosswordGrid, cellKey, slotCells } from "../lib/crossword-game.js";
+import { loadSiteData } from "../lib/build-data.ts";
+import {
+  buildCrosswordGrid,
+  cellKey,
+  slotCells,
+  type CrosswordSlot,
+} from "../lib/crossword-game.ts";
 import type { PreparedData } from "@tutur/shared/types";
 
 export const prerender = true;
 
 const data = (await loadSiteData()) as PreparedData;
 const entriesByWord = new Map(data.entries.map((entry) => [entry.normalizedWord, entry]));
-const layout = [
+const layout: CrosswordSlot[] = [
   { answer: "salah", row: 0, col: 3, direction: "down" },
   { answer: "nama", row: 1, col: 2, direction: "across" },
   { answer: "bahasa", row: 4, col: 1, direction: "across" },
@@ -186,18 +191,19 @@ const firstOpenCell = grid
   </section>
 
   <script>
-    import { cellKey, isCrosswordComplete, slotCells } from "../lib/crossword-game.js";
+    import {
+      cellKey,
+      isCrosswordComplete,
+      slotCells,
+      type CrosswordSlot,
+    } from "../lib/crossword-game.ts";
 
     const game = document.querySelector<HTMLElement>("[data-crossword]");
     if (game) {
       const root = game;
-      type Slot = {
+      type Slot = CrosswordSlot & {
         id: number;
-        answer: string;
         clue: string;
-        row: number;
-        col: number;
-        direction: "across" | "down";
         number: number;
       };
       type Puzzle = { rows: number; columns: number; slots: Slot[] };

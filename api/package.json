@@ -4,10 +4,10 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "bun ../scripts/prepare-data.mjs && bun ../scripts/prepare-word-graph.ts && bun scripts/build-db.mjs && bun --watch src/index.ts",
-    "db:build": "bun scripts/build-db.mjs",
-    "build": "bun ../scripts/prepare-data.mjs && bun ../scripts/prepare-word-graph.ts && bun scripts/build-db.mjs",
-    "benchmark": "bun scripts/benchmark.mjs",
+    "dev": "bun ../scripts/prepare-data.ts && bun ../scripts/prepare-word-graph.ts && bun scripts/build-db.ts && bun --watch src/index.ts",
+    "db:build": "bun scripts/build-db.ts",
+    "build": "bun ../scripts/prepare-data.ts && bun ../scripts/prepare-word-graph.ts && bun scripts/build-db.ts",
+    "benchmark": "bun scripts/benchmark.ts",
     "start": "bun src/index.ts",
     "test": "bun test test"
   },

@@ -4,9 +4,9 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "bun ../scripts/prepare-data.mjs && astro dev",
+    "dev": "bun ../scripts/prepare-data.ts && astro dev",
     "astro:build": "astro build",
-    "build": "bun ../scripts/clean-generated.mjs && bun ../scripts/prepare-data.mjs && bun ../scripts/prepare-word-graph.ts && bun ../api/scripts/build-db.mjs && astro build && bun ../scripts/validate-output.mjs && bun ../scripts/validate-ssr.mjs",
+    "build": "bun ../scripts/clean-generated.ts && bun ../scripts/prepare-data.ts && bun ../scripts/prepare-word-graph.ts && bun ../api/scripts/build-db.ts && astro build && bun ../scripts/validate-output.ts && bun ../scripts/validate-ssr.ts",
     "start": "bun dist/server/entry.mjs",
     "check": "astro check"
   },

@@ -2,8 +2,8 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Icon from "../lib/Icon.svelte";
 import SearchIsland from "../components/SearchIsland.svelte";
-import { getSiteStats, getWordOfDay } from "../lib/server-data.js";
-import { sitePath } from "../lib/site.js";
+import { getSiteStats, getWordOfDay } from "../lib/server-data.ts";
+import { sitePath } from "../lib/site.ts";
 import { truncateText } from "@tutur/shared/sanitize";
 
 export const prerender = false;

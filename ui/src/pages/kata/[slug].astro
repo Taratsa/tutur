@@ -1,15 +1,15 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { dedupeDefinitions, splitSenses } from "../../lib/definition.js";
+import { dedupeDefinitions, splitSenses } from "../../lib/definition.ts";
 import WordGraph from "../../components/WordGraph.svelte";
 import {
   getCanonicalSlug,
   getWordPage,
   getWordGraph,
   getWordRhymes,
-} from "../../lib/server-data.js";
-import { rhymeDisplay, rhymePath } from "../../lib/rhyme.js";
-import { absoluteRoute, sitePath } from "../../lib/site.js";
+} from "../../lib/server-data.ts";
+import { rhymeDisplay, rhymePath } from "../../lib/rhyme.ts";
+import { absoluteRoute, sitePath } from "../../lib/site.ts";
 
 export const prerender = false;
 
@@ -40,22 +40,22 @@ type Extras = {
   compounds: ExtraItem[];
   proverbs: ExtraItem[];
   idioms: ExtraItem[];
-  variants: string[];
+  variants: ExtraItem[];
 };
 type SlangForm = { slang: string; formal: string; categories: string[] };
 type SlangTarget = { word: string; slug: string };
 type FamilyMember = { word: string; slug: string | null; frequency: number };
 type RhymeWord = { word: string; slug: string };
 type RhymeGroup = { key: string; words: RhymeWord[] };
-type CorpusNode = { word: string; slug: string | null; freq: number; sig: number };
+type CorpusNode = { id: number; word: string; slug: string | null; freq: number; sig: number };
 type CorpusGraph = {
   word: string;
-  anchorId: string;
+  anchorId: number;
   sentences: number;
   freq: number;
   corpusSentences: number;
   nodes: CorpusNode[];
-  edges: unknown[];
+  edges: [number, number, number][];
   left: CorpusNode[];
   right: CorpusNode[];
   examples: string[];

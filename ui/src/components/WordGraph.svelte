@@ -1,21 +1,53 @@
-<script>
+<script lang="ts">
   // Graf kata gaya Leipzig: node = kata yang muncul sekaling dengan kata kunci,
   // edge berlabel frekuensi co-occurrence. Interaksi: drag node, klik untuk
   // membuka halaman kata (jika node punya slug).
   import { onMount } from "svelte";
 
-  let { word, anchorId, nodes = [], edges = [], slug = null } = $props();
+  interface GraphNode {
+    id: number;
+    word: string;
+    slug: string | null;
+    freq: number;
+    sig: number;
+  }
+
+  type GraphEdge = [number, number, number];
+
+  interface Props {
+    word: string;
+    anchorId: number;
+    nodes?: GraphNode[];
+    edges?: GraphEdge[];
+    slug?: string | null;
+  }
+
+  interface Point {
+    x: number;
+    y: number;
+  }
+
+  interface SimNode extends GraphNode {
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    fixed: boolean;
+  }
+
+  let { word, anchorId, nodes = [], edges = [], slug = null }: Props = $props();
 
   const WIDTH = 640;
   const HEIGHT = 420;
   const CENTER_X = WIDTH / 2;
   const CENTER_Y = HEIGHT / 2;
 
-  const weightOf = (node) => Math.max(node.sig, 1);
-  const nodeRadius = (node) => Math.max(9, Math.min(24, 7 + Math.sqrt(weightOf(node)) * 3.4));
+  const weightOf = (node: GraphNode): number => Math.max(node.sig, 1);
+  const nodeRadius = (node: GraphNode): number =>
+    Math.max(9, Math.min(24, 7 + Math.sqrt(weightOf(node)) * 3.4));
   const anchorRadius = 26;
 
-  function initialNodes() {
+  function initialNodes(): SimNode[] {
     const partners = nodes.length;
     return nodes.map((node, index) => {
       const angle = (index / partners) * Math.PI * 2 - Math.PI / 2;
@@ -37,14 +69,14 @@
   let frame = 0;
   let cooling = 1;
 
-  const anchorPos = { x: CENTER_X, y: CENTER_Y };
-  const edgeOf = (edge) => {
+  const anchorPos: Point = { x: CENTER_X, y: CENTER_Y };
+  const edgeOf = (edge: GraphEdge): [Point | SimNode | undefined, Point | SimNode | undefined] => {
     if (edge[0] === anchorId) return [anchorPos, simNodes.find((n) => n.id === edge[1])];
     if (edge[1] === anchorId) return [anchorPos, simNodes.find((n) => n.id === edge[0])];
     return [simNodes.find((n) => n.id === edge[0]), simNodes.find((n) => n.id === edge[1])];
   };
 
-  function tick() {
+  function tick(): void {
     const alpha = 0.12 * cooling;
     for (let i = 0; i < simNodes.length; i += 1) {
       const a = simNodes[i];
@@ -76,15 +108,13 @@
       const pull = ((dist - ideal) / dist) * 0.06 * alpha * 6;
       const fx = dx * pull;
       const fy = dy * pull;
-      const aIsAnchor = pa === anchorPos;
-      const bIsAnchor = pb === anchorPos;
-      if (!aIsAnchor && !a.fixed) {
-        a.vx += fx;
-        a.vy += fy;
+      if ("vx" in pa && pa !== anchorPos && !pa.fixed) {
+        pa.vx += fx;
+        pa.vy += fy;
       }
-      if (!bIsAnchor && !b.fixed) {
-        b.vx -= fx;
-        b.vy -= fy;
+      if ("vx" in pb && pb !== anchorPos && !pb.fixed) {
+        pb.vx -= fx;
+        pb.vy -= fy;
       }
     }
     for (const node of simNodes) {
@@ -100,7 +130,7 @@
     }
   }
 
-  function schedule() {
+  function schedule(): void {
     cooling = Math.max(0.25, cooling * 0.985);
     tick();
     frame += 1;
@@ -112,14 +142,14 @@
     return () => cancelAnimationFrame(frame);
   });
 
-  function startDrag(event, index) {
+  function startDrag(event: PointerEvent & { currentTarget: Element }, index: number) {
     moved = false;
     dragging = index;
     simNodes[index].fixed = true;
     event.currentTarget.setPointerCapture?.(event.pointerId);
   }
 
-  function moveDrag(event) {
+  function moveDrag(event: PointerEvent & { currentTarget: Element }) {
     if (dragging === -1) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const x = ((event.clientX - rect.left) / rect.width) * WIDTH;
