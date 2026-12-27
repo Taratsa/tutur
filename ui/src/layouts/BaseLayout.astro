@@ -22,9 +22,11 @@ const imageUrl = image ? (/^https?:\/\//u.test(image) ? image : absoluteRoute(im
 const homeUrl = absoluteRoute("/");
 const twitterSite = import.meta.env.PUBLIC_TWITTER_SITE || "@taratsa";
 // Formbricks surveys: hosted on feedback.taratsa.id (Caddy → internal instance).
-// Kosongkan keduanya untuk melewati widget sepenuhnya.
+// Kosongkan appUrl/workspaceId untuk melewati widget sepenuhnya.
+// Bila surveyId diisi, hanya survei itu yang dimuat dari workspace (survei aktif lain diabaikan).
 const formbricksAppUrl = import.meta.env.PUBLIC_FORMBRICKS_APP_URL || "";
 const formbricksWorkspaceId = import.meta.env.PUBLIC_FORMBRICKS_WORKSPACE_ID || "";
+const formbricksSurveyId = import.meta.env.PUBLIC_FORMBRICKS_SURVEY_ID || "";
 const structuredData = jsonLd ?? {
   "@context": "https://schema.org",
   "@type": "WebPage",
@@ -102,9 +104,43 @@ const serializedJsonLd = JSON.stringify(structuredData).replaceAll("<", "\\u003c
     )}
     {import.meta.env.PROD && formbricksAppUrl && formbricksWorkspaceId && <script
       is:inline
-      define:vars={{ appUrl: formbricksAppUrl, workspaceId: formbricksWorkspaceId }}
+      define:vars={{
+        appUrl: formbricksAppUrl,
+        workspaceId: formbricksWorkspaceId,
+        surveyId: formbricksSurveyId,
+      }}
     >
       !(function () {
+        if (surveyId) {
+          var originalFetch = window.fetch;
+          window.fetch = function (input, init) {
+            var url =
+              typeof input === "string" ? input : input && input.url ? input.url : String(input);
+            var request = originalFetch.call(window, input, init);
+            if (url.indexOf("/api/v1/client/" + workspaceId + "/environment") === -1) {
+              return request;
+            }
+            return request.then(function (response) {
+              if (!response.ok) return response;
+              return response.json().then(function (body) {
+                var surveys = body && body.data && body.data.data && body.data.data.surveys;
+                if (Array.isArray(surveys)) {
+                  body.data.data.surveys = surveys.filter(function (survey) {
+                    return survey.id === surveyId;
+                  });
+                }
+                var headers = new Headers(response.headers);
+                headers.set("Content-Type", "application/json");
+                headers.delete("Content-Length");
+                return new Response(JSON.stringify(body), {
+                  status: response.status,
+                  statusText: response.statusText,
+                  headers: headers,
+                });
+              });
+            });
+          };
+        }
         var t = document.createElement("script");
         t.type = "text/javascript";
         t.async = true;
