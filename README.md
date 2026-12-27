@@ -149,6 +149,12 @@ URL huruf halaman pertama tidak memiliki duplikat `/1/`: `/huruf/a/` adalah
 halaman pertama dan `/huruf/a/2/` halaman berikutnya. Semua daftar memakai
 `<a href>` biasa, sehingga navigasi tetap berfungsi dengan JavaScript mati.
 
+Entri kata yang isinya hanya rujukan (`lihat ...` atau `bentuk tidak baku dari
+...`) dialihkan permanen (301) ke lema tujuannya. Rujukan yang targetnya tidak
+dapat diresolusi diberi `noindex,follow`, dan entri tipis (definisi < 40
+karakter tanpa pengayaan) tetap dapat diakses tetapi tidak dikirim melalui
+sitemap kata. Duplikat slug bersufiks angka juga dialihkan ke entri dasar.
+
 ## API pencarian
 
 Endpoint publik:

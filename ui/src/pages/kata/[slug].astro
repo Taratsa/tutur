@@ -4,6 +4,7 @@ import { dedupeDefinitions, splitSenses } from "../../lib/definition.ts";
 import WordGraph from "../../components/WordGraph.svelte";
 import {
   getCanonicalSlug,
+  getWordIndexTiers,
   getWordPage,
   getWordGraph,
   getWordRhymes,
@@ -86,6 +87,13 @@ type WordPage = {
   next: Neighbor;
 };
 const entry = getWordPage(Astro.params.slug ?? "") as WordPage | null;
+const tiers = getWordIndexTiers();
+if (entry) {
+  const canonicalSlug = getCanonicalSlug(entry.slug);
+  if (canonicalSlug !== entry.slug) return Astro.redirect(sitePath(`/kata/${canonicalSlug}/`), 301);
+  const redirectSlug = tiers.redirects.get(entry.slug);
+  if (redirectSlug) return Astro.redirect(sitePath(`/kata/${redirectSlug}/`), 301);
+}
 if (!entry) Astro.response.status = 404;
 const graph = entry ? (getWordGraph(entry.slug) as CorpusGraph | null) : null;
 const rhymes: { akhir: RhymeGroup; awal: RhymeGroup } | null = entry
@@ -237,7 +245,7 @@ if (entry) Astro.response.headers.set("ETag", `"tutur-word-${entry.id}"`);
 <BaseLayout
   title={entry ? `Arti kata ${entry.word} | Tutur` : "Kata tidak ditemukan | Tutur"}
   description={description}
-  robots={entry ? "index, follow" : "noindex, follow"}
+  robots={entry && !tiers.noindex.has(entry.slug) ? "index, follow" : "noindex, follow"}
   canonicalPath={entry ? `/kata/${getCanonicalSlug(entry.slug)}/` : "/404/"}
   image={entry ? `/og/kata/${entry.slug}.png?v=2` : undefined}
   imageAlt={entry ? `Arti kata ${entry.word}` : undefined}
@@ -295,9 +303,12 @@ if (entry) Astro.response.headers.set("ETag", `"tutur-word-${entry.id}"`);
               )}
             </dl>
           )}
-          <p class="word-normalized">
-            Bentuk terindeks: <span>{entry.normalizedWord}</span>
-          </p>
+          {entry.normalizedWord.toLocaleLowerCase("id-ID") !==
+            entry.word.toLocaleLowerCase("id-ID") && (
+            <p class="word-normalized">
+              Bentuk terindeks: <span>{entry.normalizedWord}</span>
+            </p>
+          )}
           {(entry.frequency != null ||
             entry.rootWord ||
             isV6Only ||

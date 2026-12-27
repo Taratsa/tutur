@@ -2,7 +2,12 @@ import { Database } from "bun:sqlite";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { alliterationKey, rhymeKey } from "@tutur/shared/rhyme";
-import { getWordPage as readWordPage, parseCategories } from "@tutur/shared/word";
+import {
+  computeWordIndexTiers,
+  getWordPage as readWordPage,
+  parseCategories,
+  type WordIndexTiers,
+} from "@tutur/shared/word";
 import { LETTER_ORDER, WORDS_PER_PAGE, letterPath, pageCount } from "./alphabet.ts";
 
 export const RHYME_KINDS = ["akhir", "awal"] as const;
@@ -275,12 +280,25 @@ export function getCanonicalSlug(slug: string): string {
   return getDuplicateSlugs().get(slug) ?? slug;
 }
 
+let wordIndexTiers: WordIndexTiers | undefined;
+
+export function getWordIndexTiers(): WordIndexTiers {
+  return (wordIndexTiers ??= computeWordIndexTiers(db()));
+}
+
 export function getWordPaths(): string[] {
   const duplicates = getDuplicateSlugs();
+  const tiers = getWordIndexTiers();
   return db()
     .query<SlugRow, []>("SELECT slug FROM entries ORDER BY normalized_word")
     .all()
-    .filter((row) => !duplicates.has(row.slug))
+    .filter(
+      (row) =>
+        !duplicates.has(row.slug) &&
+        !tiers.redirects.has(row.slug) &&
+        !tiers.noindex.has(row.slug) &&
+        !tiers.unlisted.has(row.slug),
+    )
     .map((row) => `/kata/${row.slug}/`);
 }
 

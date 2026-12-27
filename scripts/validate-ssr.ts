@@ -2,6 +2,7 @@ import { Database } from "bun:sqlite";
 import { join, resolve } from "node:path";
 import { readFile } from "node:fs/promises";
 import type { PreparedData } from "../shared/src/types.ts";
+import { computeWordIndexTiers } from "../shared/src/word.ts";
 
 const root = resolve(new URL("../", import.meta.url).pathname);
 const uiDirectory = join(root, "ui");
@@ -32,6 +33,7 @@ const largestRhymeGroup = db
     "SELECT kind, key FROM rhyme_keys GROUP BY kind, key HAVING COUNT(*) >= 2 ORDER BY COUNT(*) DESC LIMIT 1",
   )
   .get();
+const wordTiers = computeWordIndexTiers(db);
 db.close();
 
 if (
@@ -331,7 +333,16 @@ try {
     if (path.includes("sitemap-words/"))
       for (const url of urls) wordSitemapLocations.add(new URL(url).pathname);
   }
-  const expectedWordLocations = new Set(data.entries.map((entry) => `${base}/kata/${entry.slug}/`));
+  const excludedWordSlugs = new Set([
+    ...wordTiers.redirects.keys(),
+    ...wordTiers.noindex,
+    ...wordTiers.unlisted,
+  ]);
+  const expectedWordLocations = new Set(
+    data.entries
+      .filter((entry) => !excludedWordSlugs.has(entry.slug))
+      .map((entry) => `${base}/kata/${entry.slug}/`),
+  );
   // Duplikat bersufiks angka ("ppk-skpd-2") sengaja dikeluarkan dari sitemap;
   // entri dasarnya ("ppk-skpd") wajib tetap ada.
   const omittedWordLocations = [...expectedWordLocations].filter(
@@ -345,6 +356,28 @@ try {
     })
   )
     throw new Error("Word sitemap coverage does not match the SQLite word set");
+
+  const redirectSample = wordTiers.redirects.entries().next().value as [string, string] | undefined;
+  if (!redirectSample) throw new Error("Expected reference-only word redirects");
+  const [redirectSlug, redirectTarget] = redirectSample;
+  const redirectResponse = await get(`/kata/${redirectSlug}/`);
+  if (
+    ![301, 308].includes(redirectResponse.status) ||
+    !redirectResponse.headers.get("location")?.endsWith(`/kata/${redirectTarget}/`)
+  )
+    throw new Error("Reference-only variant did not redirect to its canonical headword");
+  const noindexSample = [...wordTiers.noindex][0];
+  if (!noindexSample) throw new Error("Expected unresolved reference-only word entries");
+  const noindexPage = await get(`/kata/${noindexSample}/`);
+  if (
+    noindexPage.status !== 200 ||
+    !/<meta name="robots" content="noindex, follow"/u.test(await noindexPage.text())
+  )
+    throw new Error("Unresolved reference-only word page is not noindex,follow");
+  const unlistedSample = [...wordTiers.unlisted][0];
+  if (!unlistedSample) throw new Error("Expected thin word entries outside the sitemap tier");
+  const unlistedPage = await get(`/kata/${unlistedSample}/`);
+  if (unlistedPage.status !== 200) throw new Error("Thin word page stopped resolving");
   console.log(
     `SSR_METRICS ${JSON.stringify({
       wordRoutes: data.stats.uniqueHeadwords,
