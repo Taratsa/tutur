@@ -17,6 +17,18 @@ services:
     environment:
       HOST: 0.0.0.0
       PORT: 4321
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "bun",
+          "-e",
+          "const r = await fetch(`http://127.0.0.1:$${process.env.PORT}/`, { redirect: 'manual' }); if (!r.ok) throw new Error(String(r.status));",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     depends_on:
       api:
         condition: service_healthy
