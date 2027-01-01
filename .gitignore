@@ -58,4 +58,7 @@ data/kaikki/*
 
 ### Korpus Leipzig besar: diambil via scripts/fetch-leipzig.ts, tidak di-commit
 data/leipzig/*/
+
+### Font Gill Sans (komersial): diambil via scripts/fetch-fonts.ts, tidak di-commit
+ui/src/assets/fonts/
 .codegraph/

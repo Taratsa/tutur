@@ -1,13 +1,81 @@
+@font-face {
+  font-family: "Gill Sans";
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url("./assets/fonts/gill-sans-light.otf") format("opentype");
+}
+
+@font-face {
+  font-family: "Gill Sans";
+  font-style: italic;
+  font-weight: 300;
+  font-display: swap;
+  src: url("./assets/fonts/gill-sans-light-italic.otf") format("opentype");
+}
+
+@font-face {
+  font-family: "Gill Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/fonts/gill-sans-regular.otf") format("opentype");
+}
+
+@font-face {
+  font-family: "Gill Sans";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/fonts/gill-sans-italic.otf") format("opentype");
+}
+
+@font-face {
+  font-family: "Gill Sans";
+  font-style: normal;
+  font-weight: 500 600;
+  font-display: swap;
+  src: url("./assets/fonts/gill-sans-medium.otf") format("opentype");
+}
+
+@font-face {
+  font-family: "Gill Sans";
+  font-style: italic;
+  font-weight: 500 600;
+  font-display: swap;
+  src: url("./assets/fonts/gill-sans-medium-italic.otf") format("opentype");
+}
+
+@font-face {
+  font-family: "Gill Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./assets/fonts/gill-sans-bold.otf") format("opentype");
+}
+
+@font-face {
+  font-family: "Gill Sans";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./assets/fonts/gill-sans-bold-italic.otf") format("opentype");
+}
+
 :root {
   color: #000000;
   background: #ffffff;
   font-family:
-    "Inter Variable",
+    "Gill Sans",
+    "Gill Sans MT",
+    Calibri,
+    "Trebuchet MS",
     Inter,
-    ui-sans-serif,
     -apple-system,
     BlinkMacSystemFont,
     "Segoe UI",
+    Helvetica,
+    Arial,
     sans-serif;
   font-synthesis: none;
   --canvas: #ffffff;

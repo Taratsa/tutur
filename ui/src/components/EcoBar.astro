@@ -1,0 +1,130 @@
+---
+// Bar ekosistem Taratsa; tampilannya mengikuti taratsa.id dan pustaka.taratsa.id.
+import { sitePath } from "../lib/site.ts";
+---
+
+<div class="eco-bar" role="region" aria-label="Navigasi Ekosistem Taratsa">
+  <div class="eco-bar__inner">
+    <span class="eco-bar__label">Ekosistem Taratsa</span>
+    <nav class="eco-bar__links" aria-label="Platform Taratsa">
+      <a class="eco-bar__link" href="https://taratsa.id/" target="_blank" rel="noopener">
+        Taratsa (Utama) ↗
+      </a>
+      <span class="eco-bar__dot" aria-hidden="true">
+        ·
+      </span>
+      <a class="eco-bar__link" href="https://pustaka.taratsa.id/" target="_blank" rel="noopener">
+        Pustaka ↗
+      </a>
+      <span class="eco-bar__dot" aria-hidden="true">
+        ·
+      </span>
+      <a class="eco-bar__link" href={sitePath("/")} aria-current="true">
+        Tutur
+      </a>
+      <span class="eco-bar__dot" aria-hidden="true">
+        ·
+      </span>
+      <a class="eco-bar__link" href="https://semaituai.taratsa.id/" target="_blank" rel="noopener">
+        Semai-Tuai ↗
+      </a>
+    </nav>
+  </div>
+</div>
+
+<style>
+  .eco-bar {
+    border-bottom: 1px solid rgb(255 255 255 / 14%);
+    background: #120409;
+    color: #ffffff;
+    font-size: 0.78rem;
+  }
+
+  .eco-bar__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: min(1200px, 100% - 48px);
+    min-height: 36px;
+    margin-inline: auto;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .eco-bar__label {
+    color: #c7cbd1;
+    font-family: Menlo, Consolas, Monaco, "Liberation Mono", "Lucida Console", monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .eco-bar__links {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  .eco-bar__link {
+    display: inline-flex;
+    align-items: center;
+    padding: 7px 10px;
+    border-bottom: 2px solid transparent;
+    color: #c7cbd1;
+    text-decoration: none;
+    transition:
+      color 0.15s ease,
+      border-color 0.15s ease;
+  }
+
+  .eco-bar__link:hover {
+    color: #ffffff;
+  }
+
+  .eco-bar__link:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: -2px;
+  }
+
+  .eco-bar__link[aria-current="true"] {
+    border-bottom-color: #ffffff;
+    color: #ffffff;
+    font-weight: 600;
+  }
+
+  .eco-bar__dot {
+    opacity: 0.35;
+    user-select: none;
+  }
+
+  @media (max-width: 640px) {
+    .eco-bar__inner {
+      gap: 8px;
+      width: calc(100% - 24px);
+    }
+
+    .eco-bar__label {
+      display: none;
+    }
+
+    .eco-bar__link {
+      padding: 8px;
+      font-size: 0.75rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .eco-bar__link {
+      transition: none;
+    }
+  }
+
+  @media print {
+    .eco-bar {
+      display: none;
+    }
+  }
+</style>

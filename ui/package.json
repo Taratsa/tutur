@@ -4,14 +4,13 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "bun ../scripts/prepare-data.ts && astro dev",
-    "astro:build": "astro build",
-    "build": "bun ../scripts/clean-generated.ts && bun ../scripts/prepare-data.ts && bun ../scripts/prepare-word-graph.ts && bun ../api/scripts/build-db.ts && astro build && bun ../scripts/validate-output.ts && bun ../scripts/validate-ssr.ts",
+    "dev": "bun ../scripts/fetch-fonts.ts && bun ../scripts/prepare-data.ts && astro dev",
+    "astro:build": "bun ../scripts/fetch-fonts.ts && astro build",
+    "build": "bun ../scripts/clean-generated.ts && bun ../scripts/prepare-data.ts && bun ../scripts/prepare-word-graph.ts && bun ../api/scripts/build-db.ts && bun ../scripts/fetch-fonts.ts && astro build && bun ../scripts/validate-output.ts && bun ../scripts/validate-ssr.ts",
     "start": "bun dist/server/entry.mjs",
     "check": "astro check"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^6.0.1",
     "@fortawesome/fontawesome-svg-core": "7.3.1",
     "@fortawesome/free-brands-svg-icons": "7.3.1",
     "@fortawesome/free-solid-svg-icons": "7.3.1",

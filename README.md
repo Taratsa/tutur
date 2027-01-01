@@ -82,6 +82,10 @@ sebelum pertama kali memakainya.
 untuk cek cepat; tambahkan nama korpus untuk mengunduh satu saja). Tanpa korpus, build berhenti di
 `scripts/prepare-word-graph.ts` dengan pesan yang menyebut skrip fetch.
 
+Font Gill Sans (komersial) juga tidak di-commit. `scripts/fetch-fonts.ts`
+mengunduhnya dari `taratsa.id` ke `ui/src/assets/fonts/`; build, `dev`, dan
+Dockerfile menjalankannya otomatis, jadi build pertama butuh akses jaringan.
+
 `build/`, `ui/dist/`, dan `api/data/search.sqlite` adalah artefak generated dan
 diabaikan Git. Jangan commit `node_modules` atau output build.
 

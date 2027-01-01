@@ -40,6 +40,10 @@ COPY api/scripts api/scripts
 COPY api/src api/src
 RUN bun run --cwd api db:build
 
+# Font Gill Sans tidak ada di git; diunduh sekali dan ter-cache di layer ini.
+COPY scripts/fetch-fonts.ts scripts/
+RUN bun scripts/fetch-fonts.ts
+
 # Source UI paling sering berubah; taruh paling akhir agar layer data dan SQLite
 # tetap ter-cache.
 COPY ui ui

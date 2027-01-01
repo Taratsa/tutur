@@ -30,6 +30,7 @@ async function runTogether(stages: Stage[]): Promise<void> {
 async function main() {
   await run("clean", "bun", ["run", "clean"]);
   await run("data:prepare", "bun", ["run", "data:prepare"]);
+  await run("fetch-fonts", "bun", ["scripts/fetch-fonts.ts"]);
 
   // Setelah site.json siap, graf kata, database dasar, dan bundle UI independen.
   await runTogether([

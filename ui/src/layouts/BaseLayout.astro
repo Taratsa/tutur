@@ -1,6 +1,8 @@
 ---
-import "@fontsource-variable/inter";
 import "../style.css";
+import gillSansRegular from "../assets/fonts/gill-sans-regular.otf?url";
+import gillSansMedium from "../assets/fonts/gill-sans-medium.otf?url";
+import EcoBar from "../components/EcoBar.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import { absoluteRoute, sitePath } from "../lib/site.ts";
@@ -54,6 +56,8 @@ const serializedJsonLd = JSON.stringify(structuredData).replaceAll("<", "\\u003c
     <meta name="description" content={description} />
     <meta name="robots" content={robots} />
     <meta name="theme-color" content="#111111" />
+    <link rel="preload" href={gillSansRegular} as="font" type="font/otf" crossorigin />
+    <link rel="preload" href={gillSansMedium} as="font" type="font/otf" crossorigin />
     <link rel="icon" type="image/svg+xml" href={sitePath("/favicon.svg")} />
     <link rel="icon" type="image/png" sizes="32x32" href={sitePath("/favicon-32x32.png")} />
     <link rel="icon" type="image/png" sizes="120x120" href={sitePath("/favicon.png")} />
@@ -154,6 +158,7 @@ const serializedJsonLd = JSON.stringify(structuredData).replaceAll("<", "\\u003c
     </script>}
   </head>
   <body>
+    <EcoBar />
     <SiteHeader currentPath={currentPath} />
     <main>
       <slot />
